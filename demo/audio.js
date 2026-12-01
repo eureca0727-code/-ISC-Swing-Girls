@@ -30,6 +30,7 @@ const Band = {
   lastPress: -Infinity,
   lastFill: -Infinity,
   activity: 0,         // 0~1, 최근에 얼마나 많이 쳤는지
+  humanBassUntil: -Infinity, // 이 시각까지는 사람이 베이스를 치는 중 → 자동 베이스 쉼
 
   // 시각 t가 몇 번째 박인지 (스윙은 박 위치 계산에 영향 없음)
   beatAt(t) {
@@ -216,8 +217,8 @@ function makeBand(bandOut, on) {
 
     if (step % 2 === 0) {
       const beatIdx = Math.round(Tone.Transport.getTicksAtTime(time) / Tone.Transport.PPQ);
-      const bassMidi = walk(time, beatIdx);
-      if (on.bass) Tone.Draw.schedule(() => on.bass(bassMidi, beatIdx), time); // 화면이 베이스 음에 맞춰 반응
+      const bassMidi = time >= Band.humanBassUntil ? walk(time, beatIdx) : null;
+      if (on.bass && bassMidi !== null) Tone.Draw.schedule(() => on.bass(bassMidi, beatIdx), time); // 화면이 베이스 음에 맞춰 반응
       const chord = Band.chordAt(beatIdx);
       const next = Band.chordAt(beatIdx + 4 - (beatIdx % 4));
       Tone.Draw.schedule(() => on.beat(step / 2, chord, next), time); // 화면 표시를 소리와 맞춤
