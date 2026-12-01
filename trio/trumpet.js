@@ -1,0 +1,245 @@
+// 트럼펫: 웹캠으로 두 손을 인식해서 연주 (ml5.js handPose)
+//   자세: 한 주먹은 입에 대고(마우스피스), 다른 손을 앞으로 뻗었다 당겼다 함
+//   두 주먹 사이 거리 = 음 높이 (붙이면 가장 낮게, 벌릴수록 높게 · C 펜타토닉 8음)
+//   한 손을 편 정도   = 소리 크기 (더 많이 편 손 기준. 입에 댄 주먹은 쥔 채로 두면 됨)
+//   두 손이 다 보여야 소리가 남
+//   음이 바뀌는 순간은 박자 보정 적용
+
+const TRUMPET_SCALE = ["D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5"];
+// 거리는 "손바닥 길이(손목 ~ 가운뎃손가락 뿌리) 몇 개만큼 떨어져 있나"로 잼
+// → 카메라에서 가까이 서든 멀리 서든 같은 감각
+// 연주자는 보통 카메라를 대각선으로 보고 서서, 팔을 뻗어도 화면에서는 거리가 짧아 보임
+// → 조금만 움직여도 음이 바뀌도록 범위를 좁게 잡음 (한 음 ≈ 손바닥 길이 0.3개)
+const DIST_NEAR = 2.0;  // 이보다 가까우면 가장 낮은 음 (두 주먹을 붙이면 약 1~1.5)
+const DIST_FAR = 4.4;   // 이보다 멀면 가장 높은 음
+const LEVEL_ON = 0.12;  // 이만큼 펴면 소리 시작
+const LEVEL_OFF = 0.05; // 이보다 쥐면 소리 멈춤
+
+// 손 관절 21개(노드)를 잇는 뼈대(마디). 0 = 손목, 4·8·12·16·20 = 손가락 끝
+const HAND_LINKS = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20],
+  [0, 17],
+];
+const PALM_IDS = [0, 5, 9, 13, 17];   // 주먹(손바닥) 중심을 구할 때 쓰는 점 (손목 + 손가락 뿌리)
+const FINGER_TIPS = [8, 12, 16, 20];  // 엄지 빼고 네 손가락 끝
+
+// ---------- 손 인식 ----------
+const Hand = {
+  el: null,        // <video>
+  model: null,
+  status: "",
+  error: "",
+  hands: [],       // 보이는 손 (화면 왼쪽 손부터). 각 { kp, palm, openness, level }
+  two: false,      // 두 손이 다 보이나
+  dist: 0,         // 두 주먹 사이 거리 (손바닥 길이 몇 개만큼인지)
+  level: 0,        // 더 많이 편 손의 편 정도 (0 = 꽉 쥠, 1 = 활짝)
+  lost: 0,
+  onUpdate: null,
+
+  async start(onUpdate) {
+    this.onUpdate = onUpdate;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      this.status = "이 브라우저에서는 카메라를 쓸 수 없어요";
+      return;
+    }
+    this.status = "카메라 켜는 중…";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480, facingMode: "user" },
+        audio: false,
+      });
+      const el = document.createElement("video");
+      el.muted = true;
+      el.playsInline = true;
+      el.srcObject = stream;
+      el.style.cssText = "position:fixed;left:-9999px;top:0;";
+      document.body.appendChild(el);
+      await el.play();
+      // 손 인식 라이브러리는 video의 width/height 속성을 읽음
+      el.width = el.videoWidth;
+      el.height = el.videoHeight;
+      this.el = el;
+    } catch (err) {
+      console.warn("카메라 오류:", err);
+      this.error = String(err && err.name);
+      this.status =
+        err && err.name === "NotReadableError"
+          ? "카메라를 다른 프로그램이 쓰고 있어요 (Zoom 등 종료)"
+          : err && err.name === "NotFoundError"
+            ? "카메라를 찾을 수 없어요"
+            : "카메라를 켤 수 없어요 (주소창 옆 카메라 권한 확인)";
+      return;
+    }
+    if (typeof ml5 === "undefined") {
+      this.status = "손 인식 라이브러리를 불러오지 못했어요 (인터넷 확인)";
+      return;
+    }
+    this.status = "손 인식 모델 불러오는 중…";
+    this.model = ml5.handPose({ maxHands: 2 }, () => {
+      this.status = "카메라에 두 주먹을 보여주세요";
+      this.model.detectStart(this.el, (results) => this.onResults(results));
+    });
+  },
+
+  onResults(results) {
+    // 입에 댄 주먹은 얼굴에 일부 가려지므로 기준을 조금 낮춤
+    const found = (results || []).filter((h) => (h.confidence ?? 1) >= 0.5);
+    if (!found.length) {
+      // 몇 프레임 연속으로 손이 안 보이면 손을 뗀 것으로 봄
+      if (++this.lost > 4 && this.hands.length) {
+        this.hands = [];
+        this.two = false;
+        if (this.onUpdate) this.onUpdate(this);
+      }
+      return;
+    }
+    this.lost = 0;
+    const vw = this.el.videoWidth;
+    const vh = this.el.videoHeight;
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+    const next = found.map((h) => {
+      const px = h.keypoints.map((p) => ({ x: vw - p.x, y: p.y })); // 거울 모드
+      const c = { x: 0, y: 0 };
+      for (const i of PALM_IDS) {
+        c.x += px[i].x / PALM_IDS.length;
+        c.y += px[i].y / PALM_IDS.length;
+      }
+      // 편 정도: 손가락 끝 ~ 손목 거리를 손바닥 길이(손목 ~ 가운뎃손가락 뿌리)로 나눈 값
+      // 꽉 쥐면 약 1.0, 활짝 펴면 약 1.9
+      const palmLen = Math.max(1, dist(px[0], px[9]));
+      const openness = FINGER_TIPS.reduce((s, i) => s + dist(px[i], px[0]), 0) / FINGER_TIPS.length / palmLen;
+      return {
+        kp: px.map((p) => ({ x: p.x / vw, y: p.y / vh })),
+        palm: { x: c.x / vw, y: c.y / vh },
+        palmLen,
+        openness,
+        level: Math.min(1, Math.max(0, (openness - 1.15) / 0.6)),
+      };
+    });
+    next.sort((a, b) => a.palm.x - b.palm.x); // 화면 왼쪽 손이 먼저
+
+    // 흔들림 줄이기: 같은 자리 손이면 이전 값과 섞음
+    if (next.length === this.hands.length) {
+      next.forEach((h, i) => {
+        const o = this.hands[i];
+        h.palm = { x: o.palm.x * 0.4 + h.palm.x * 0.6, y: o.palm.y * 0.4 + h.palm.y * 0.6 };
+        h.level = o.level * 0.4 + h.level * 0.6;
+      });
+    }
+    this.hands = next;
+    this.two = next.length >= 2;
+    if (this.two) {
+      const [a, b] = next;
+      // 픽셀 거리 ÷ 두 손의 손바닥 길이 평균
+      const px = Math.hypot((a.palm.x - b.palm.x) * vw, (a.palm.y - b.palm.y) * vh);
+      this.dist = px / ((a.palmLen + b.palmLen) / 2);
+      // 소리 크기 = 더 많이 편 손 (입에 댄 주먹은 쥔 채로)
+      this.level = Math.max(a.level, b.level);
+    }
+    if (this.onUpdate) this.onUpdate(this);
+  },
+};
+
+// ---------- 트럼펫 소리 ----------
+// 무료 공개 악기 샘플 (nbrosowsky/tonejs-instruments). 못 불러오면 신시 소리로 대체
+// 소리 크기는 볼륨 조절기(gain)로 계속 바꿈 → 부는 도중에도 커지고 작아짐
+const Trumpet = {
+  inst: null,
+  gain: null,
+  source: null,     // "samples" | "synth"
+  playing: false,
+  slot: -1,         // 지금 음 칸 (TRUMPET_SCALE 번호)
+  cur: null,        // 지금 울리는 음 { note, time }
+  onNote: null,     // 화면용: (note, time, level, legato)
+  onEnd: null,      // 화면용: (time)
+
+  load(output) {
+    this.gain = new Tone.Gain(0).connect(output);
+    return new Promise((resolve) => {
+      let done = false;
+      const useSynth = () => {
+        if (done) return;
+        done = true;
+        if (this.inst) this.inst.dispose();
+        this.inst = new Tone.MonoSynth({
+          oscillator: { type: "sawtooth" },
+          envelope: { attack: 0.03, decay: 0.2, sustain: 0.8, release: 0.15 },
+          filter: { type: "lowpass", Q: 2 },
+          filterEnvelope: { attack: 0.04, decay: 0.3, sustain: 0.6, baseFrequency: 500, octaves: 2.5 },
+          portamento: 0.03,
+        }).connect(this.gain);
+        this.inst.volume.value = -12;
+        this.source = "synth";
+        resolve(this.source);
+      };
+      this.inst = new Tone.Sampler({
+        urls: {
+          F3: "F3.mp3", A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3", F4: "F4.mp3", G4: "G4.mp3",
+          "A#4": "As4.mp3", D5: "D5.mp3", F5: "F5.mp3", A5: "A5.mp3", C6: "C6.mp3",
+        },
+        baseUrl: "https://nbrosowsky.github.io/tonejs-instruments/samples/trumpet/",
+        release: 0.25,
+        onload: () => {
+          if (done) return;
+          done = true;
+          this.source = "samples";
+          resolve(this.source);
+        },
+        onerror: useSynth,
+      }).connect(this.gain);
+      this.inst.volume.value = -5;
+      setTimeout(useSynth, 10000);
+    });
+  },
+
+  // 두 주먹 사이 거리 → 음 칸. 칸 경계에서 떨리지 않도록 지금 칸을 조금 넓게 봄
+  slotFor(d) {
+    const n = TRUMPET_SCALE.length;
+    const f = Math.min(n - 0.001, Math.max(0, ((d - DIST_NEAR) / (DIST_FAR - DIST_NEAR)) * n));
+    if (this.slot >= 0 && f > this.slot - 0.25 && f < this.slot + 1.25) return this.slot;
+    return Math.floor(f);
+  },
+
+  // 손 상태가 바뀔 때마다 호출. two = 두 손이 다 보이나, d = 거리, level = 편 정도(0~1)
+  update(two, d, level) {
+    if (!this.source) return;
+    const on = two && (this.playing ? level > LEVEL_OFF : level > LEVEL_ON);
+    if (on) {
+      this.gain.gain.rampTo(0.2 + 0.8 * level, 0.08);
+      const slot = this.slotFor(d);
+      if (!this.playing) this.blow(slot, level);
+      // 앞 음이 아직 안 울렸으면(박자 기다리는 중) 그 음이 울린 뒤에 바꿈
+      else if (slot !== this.slot && this.cur.time <= Tone.now()) this.blow(slot, level);
+    } else if (this.playing) {
+      this.stop();
+    }
+  },
+
+  blow(slot, level) {
+    const t = Band.noteTime();
+    const note = TRUMPET_SCALE[slot];
+    const legato = this.playing;
+    if (this.cur && this.source === "samples") this.inst.triggerRelease(this.cur.note, t + 0.02);
+    this.inst.triggerAttack(note, t, 0.65 + 0.35 * level);
+    Band.registerPress(t);
+    this.playing = true;
+    this.slot = slot;
+    this.cur = { note, time: t };
+    if (this.onNote) this.onNote(note, t, level, legato);
+  },
+
+  stop() {
+    const t = Math.max(Tone.now(), this.cur.time + 0.12);
+    if (this.source === "samples") this.inst.triggerRelease(this.cur.note, t);
+    else this.inst.triggerRelease(t);
+    this.playing = false;
+    this.slot = -1;
+    this.cur = null;
+    if (this.onEnd) this.onEnd(t);
+  },
+};
