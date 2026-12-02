@@ -1,0 +1,181 @@
+{
+  "beforeStart": {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "canvasPixels": [
+      1500,
+      1000
+    ],
+    "canvasRect": {
+      "x": 81,
+      "y": 24,
+      "w": 1278,
+      "h": 852
+    },
+    "shellRect": {
+      "x": 81,
+      "y": 24,
+      "w": 1278,
+      "h": 852
+    },
+    "bassRect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "scene": "opening",
+    "artworkLoaded": true,
+    "source": "assets/city/city-stage.svg"
+  },
+  "normalWide": {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "canvasPixels": [
+      1500,
+      1000
+    ],
+    "canvasRect": {
+      "x": 73.5,
+      "y": 24,
+      "w": 1278,
+      "h": 852
+    },
+    "shellRect": {
+      "x": 73.5,
+      "y": 24,
+      "w": 1278,
+      "h": 852
+    },
+    "bassRect": {
+      "x": 906.6875,
+      "y": 990.484375,
+      "w": 429.8125,
+      "h": 84
+    },
+    "scene": "play",
+    "artworkLoaded": true,
+    "source": "assets/city/city-stage.svg",
+    "screenshot": "stage-wide.png"
+  },
+  "piano": {
+    "status": "Dm7 · mid · F4 · A4 · C5 · E5",
+    "held": 0,
+    "presses": 1
+  },
+  "bass": {
+    "x": 1207.55625,
+    "y": 925.044375,
+    "visibleY": 925.03125,
+    "expected": 925.044375,
+    "afterHit": 3013.2999999523163,
+    "now": 3212.5999999046326
+  },
+  "bpmBefore": 107.99999999999999,
+  "bpmAfter": 131.99999999999997,
+  "quantize": {
+    "on": false,
+    "label": "박자 보정 꺼짐"
+  },
+  "bandStopped": {
+    "state": "paused",
+    "label": "반주 시작"
+  },
+  "bandResumed": {
+    "state": "started",
+    "label": "반주 멈춤"
+  },
+  "normalNarrow": {
+    "viewport": [
+      390,
+      844
+    ],
+    "canvasPixels": [
+      1500,
+      1000
+    ],
+    "canvasRect": {
+      "x": 12,
+      "y": 12,
+      "w": 366,
+      "h": 244
+    },
+    "shellRect": {
+      "x": 12,
+      "y": 12,
+      "w": 366,
+      "h": 244
+    },
+    "bassRect": {
+      "x": 27,
+      "y": 681.96875,
+      "w": 336,
+      "h": 84
+    },
+    "scene": "play",
+    "artworkLoaded": true,
+    "source": "assets/city/city-stage.svg",
+    "screenshot": "stage-narrow.png"
+  },
+  "demoFirstStage": {
+    "file": "stage-only.png",
+    "sha256": "719a043f325d8e1fc98e7eb43af4d1839b1749cc80114285d1d70388e781803c"
+  },
+  "trumpetPlayed": "E5",
+  "demo": {
+    "scene": "play",
+    "presses": 17,
+    "piano": "G4",
+    "hand": "데모: 트럼펫·베이스 자동 연주",
+    "trumpetSource": "samples",
+    "bassHits": [
+      4343.600000143051,
+      5444.700000047684,
+      -1000000000,
+      -1000000000
+    ]
+  },
+  "demoScreenshot": "stage-demo.png",
+  "demoLaterStage": {
+    "file": "stage-only-later.png",
+    "sha256": "719a043f325d8e1fc98e7eb43af4d1839b1749cc80114285d1d70388e781803c"
+  },
+  "stageStayedStatic": true,
+  "demoNarrow": {
+    "viewport": [
+      390,
+      844
+    ],
+    "canvasPixels": [
+      1500,
+      1000
+    ],
+    "canvasRect": {
+      "x": 12,
+      "y": 12,
+      "w": 366,
+      "h": 244
+    },
+    "shellRect": {
+      "x": 12,
+      "y": 12,
+      "w": 366,
+      "h": 244
+    },
+    "bassRect": {
+      "x": 27,
+      "y": 681.96875,
+      "w": 336,
+      "h": 84
+    },
+    "scene": "play",
+    "artworkLoaded": true,
+    "source": "assets/city/city-stage.svg",
+    "screenshot": "stage-narrow-demo.png"
+  },
+  "errors": []
+}
