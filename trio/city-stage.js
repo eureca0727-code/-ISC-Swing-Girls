@@ -4,12 +4,12 @@
 const CityStage = {
   width: 1500,
   height: 1000,
-  assetPath: 'assets/city/city-stage.svg',
+  assetPath: 'assets/city/city-stage.png',
   artwork: null,
   foregroundAnchors: Object.freeze({
-    left: Object.freeze({ x: 420, y: 930 }),
-    center: Object.freeze({ x: 540, y: 930 }),
-    right: Object.freeze({ x: 660, y: 930 }),
+    left: Object.freeze({ x: 1090, y: 950 }),
+    center: Object.freeze({ x: 1210, y: 950 }),
+    right: Object.freeze({ x: 1330, y: 950 }),
   }),
 
   preload() {
