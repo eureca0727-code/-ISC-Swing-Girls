@@ -62,6 +62,24 @@
     "source": "assets/city/city-stage.png",
     "screenshot": "stage-wide.png"
   },
+  "normalInitial": {
+    "enabled": false,
+    "transport": "started",
+    "label": "반주 시작",
+    "presses": 0
+  },
+  "bandStartedBySpace": {
+    "enabled": true,
+    "transport": "started",
+    "label": "반주 멈춤",
+    "presses": 0
+  },
+  "bandStoppedBySpace": {
+    "enabled": false,
+    "transport": "started",
+    "label": "반주 시작",
+    "presses": 0
+  },
   "piano": {
     "status": "Dm7 · mid · F4 · A4 · C5 · E5",
     "held": 0,
@@ -72,8 +90,8 @@
     "y": 925.044375,
     "visibleY": 925.03125,
     "expected": 925.044375,
-    "afterHit": 8408.099999999627,
-    "now": 8603.400000000373
+    "afterHit": 8685.900000000373,
+    "now": 8840
   },
   "bpmBefore": 107.99999999999999,
   "bpmAfter": 131.99999999999997,
@@ -81,13 +99,17 @@
     "on": false,
     "label": "박자 보정 꺼짐"
   },
-  "bandStopped": {
-    "state": "paused",
-    "label": "반주 시작"
-  },
   "bandResumed": {
-    "state": "started",
-    "label": "반주 멈춤"
+    "enabled": true,
+    "transport": "started",
+    "label": "반주 멈춤",
+    "presses": 2
+  },
+  "bandStopped": {
+    "enabled": false,
+    "transport": "started",
+    "label": "반주 시작",
+    "presses": 2
   },
   "normalNarrow": {
     "viewport": [
@@ -125,19 +147,25 @@
     "file": "stage-only.png",
     "sha256": "80432b5cf6ed88d7a4e2d8d2ee84a3d2b50f78ae206f7f883eb69a2fc080bbba"
   },
-  "trumpetPlayed": "E4",
+  "trumpetPlayed": "C5",
   "demo": {
     "scene": "play",
-    "presses": 18,
-    "piano": "Cmaj7 · low · C3 · G3 · B3 · E4",
+    "presses": 14,
+    "piano": "G6",
     "hand": "데모: 트럼펫·베이스 자동 연주",
     "trumpetSource": "samples",
     "bassHits": [
-      4011.9000000003725,
-      1777.9000000003725,
-      2342.800000000745,
-      -1000000000
+      -1000000000,
+      2233.4000000003725,
+      -1000000000,
+      3332.7999999988824
     ]
+  },
+  "demoBacking": {
+    "enabled": true,
+    "transport": "started",
+    "label": "반주 멈춤",
+    "presses": 14
   },
   "demoScreenshot": "stage-demo.png",
   "demoLaterStage": {

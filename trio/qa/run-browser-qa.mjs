@@ -4,6 +4,7 @@ import { join, resolve, extname, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
 
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(import.meta.dirname);
@@ -101,6 +102,14 @@ async function geometry() {
     return { viewport:[innerWidth,innerHeight], canvasPixels:[c.width,c.height], canvasRect:{x:r.x,y:r.y,w:r.width,h:r.height}, shellRect:{x:shell.x,y:shell.y,w:shell.width,h:shell.height}, bassRect:b?{x:b.x,y:b.y,w:b.width,h:b.height}:null, scene, artworkLoaded:CityStage.artwork?.width>0, source:CityStage.assetPath };
   })()`);
 }
+async function backingState() {
+  return evaluate('({enabled:Band.accompanimentEnabled,transport:Tone.Transport.state,label:drumBtn.elt.textContent,presses:Band.pressTimes.length})');
+}
+function assertBackingState(state, enabled, label) {
+  assert.equal(state.enabled, enabled);
+  assert.equal(state.transport, 'started');
+  assert.equal(state.label, label);
+}
 
 try {
   const debugPortFile = join(profile, 'DevToolsActivePort');
@@ -132,6 +141,16 @@ try {
   await until(async () => evaluate('scene === "play"'), 30000);
   results.normalWide = await geometry();
   results.normalWide.screenshot = await screenshot('stage-wide.png');
+  await sleep(1000);
+  results.normalInitial = await backingState();
+  assertBackingState(results.normalInitial, false, '반주 시작');
+  assert.equal(results.normalInitial.presses, 0, 'normal mode must not auto-play piano notes');
+  await key('Space', ' ', 32);
+  results.bandStartedBySpace = await backingState();
+  assertBackingState(results.bandStartedBySpace, true, '반주 멈춤');
+  await key('Space', ' ', 32);
+  results.bandStoppedBySpace = await backingState();
+  assertBackingState(results.bandStoppedBySpace, false, '반주 시작');
   await key('KeyA', 'a', 65);
   await sleep(300);
   results.piano = await evaluate('({status:pianoStatus.textContent, held:held.size, presses:Band.pressTimes.length})');
@@ -149,9 +168,11 @@ try {
   await clickSelector('.controls button:first-of-type');
   results.quantize = await evaluate('({on:Band.quantize,label:quantBtn.elt.textContent})');
   await clickSelector('.controls button:last-of-type');
-  results.bandStopped = await evaluate('({state:Tone.Transport.state,label:drumBtn.elt.textContent})');
+  results.bandResumed = await backingState();
+  assertBackingState(results.bandResumed, true, '반주 멈춤');
   await clickSelector('.controls button:last-of-type');
-  results.bandResumed = await evaluate('({state:Tone.Transport.state,label:drumBtn.elt.textContent})');
+  results.bandStopped = await backingState();
+  assertBackingState(results.bandStopped, false, '반주 시작');
   await setViewport(390, 844);
   await evaluate('window.scrollTo(0,0)');
   await sleep(200);
@@ -167,6 +188,9 @@ try {
   results.trumpetPlayed = await until(async () => evaluate('Trumpet.playing ? Trumpet.cur?.note : false'), 8000);
   await sleep(3500);
   results.demo = await evaluate('({scene,presses:Band.pressTimes.length,piano:pianoStatus.textContent,hand:Hand.status,trumpetSource:Trumpet.source,bassHits:BassPad.hit})');
+  results.demoBacking = await backingState();
+  assertBackingState(results.demoBacking, true, '반주 멈춤');
+  assert.ok(results.demo.presses > 0, '?demo must auto-play piano notes');
   results.demoScreenshot = await screenshot('stage-demo.png');
   results.demoLaterStage = await screenshotStage('stage-only-later.png');
   results.stageStayedStatic = results.demoFirstStage.sha256 === results.demoLaterStage.sha256;

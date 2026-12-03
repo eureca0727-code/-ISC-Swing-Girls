@@ -26,6 +26,7 @@ function setupAudio() {
 // ---------- 밴드 상태: 코드 진행, 박자 보정, 참여자 연주 기록 ----------
 const Band = {
   quantize: true,
+  accompanimentEnabled: false,
   pressTimes: [],      // 참여자 음이 울린 시각들 (최근 것만 보관)
   lastPress: -Infinity,
   lastFill: -Infinity,
@@ -180,7 +181,7 @@ function makeBass(out) {
 }
 
 // ---------- 밴드 전체 ----------
-// 화면 갱신용 콜백 (모두 소리가 나는 순간에 호출됨)
+// 화면 갱신용 콜백 (반주가 꺼져 있어도 박/코드 표시는 갱신)
 //   on.beat(박, 지금 코드, 다음 코드), on.fill(박 위치), on.hat(박 위치), on.bass(midi, 박)
 function makeBand(bandOut, on) {
   const drums = makeDrums(bandOut);
@@ -189,6 +190,19 @@ function makeBand(bandOut, on) {
   let accentNext = false;
 
   return new Tone.Sequence((time, step) => {
+    if (!Band.accompanimentEnabled) {
+      Band.activity = 0;
+      filling = false;
+      accentNext = false;
+      if (step % 2 === 0) {
+        const beatIdx = Math.round(Tone.Transport.getTicksAtTime(time) / Tone.Transport.PPQ);
+        const chord = Band.chordAt(beatIdx);
+        const next = Band.chordAt(beatIdx + 4 - (beatIdx % 4));
+        Tone.Draw.schedule(() => on.beat(step / 2, chord, next), time);
+      }
+      return;
+    }
+
     // 받쳐주기: 최근 2박 동안 친 음이 많을수록 반주를 최대 45%까지 줄임
     const beatDur = 60 / Tone.Transport.bpm.value;
     Band.activity = Math.min(1, Band.countBetween(time - beatDur * 2, time + 0.2) / 5);

@@ -6,6 +6,7 @@ let sourceNote = '';
 let currentChord = PROGRESSION[0].name;
 let nextChord = PROGRESSION[1].name;
 let ui, bpmSlider, bpmLabel, drumBtn, quantBtn;
+let backingOutput;
 let startUi, startButton, startStatus, playPanels;
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus;
 const bassLines = [];
@@ -70,8 +71,8 @@ function buildControls() {
     quantBtn.html(Band.quantize ? '박자 보정 켜짐' : '박자 보정 꺼짐');
     quantBtn.elt.blur();
   });
-  drumBtn = createButton('반주 멈춤').parent(ui);
-  drumBtn.mousePressed(toggleDrums);
+  drumBtn = createButton(demoMode ? '반주 멈춤' : '반주 시작').parent(ui);
+  drumBtn.mousePressed(toggleBacking);
 }
 
 function buildInstrumentPanels() {
@@ -168,6 +169,9 @@ async function startShow() {
   startButton.disabled = true;
   await Tone.start();
   const audio = setupAudio();
+  backingOutput = audio.bandOut;
+  Band.accompanimentEnabled = demoMode;
+  backingOutput.gain.value = demoMode ? 1 : 0;
   const band = makeBand(audio.bandOut, {
     beat(_beat, chord, next) {
       currentChord = chord.name;
@@ -273,14 +277,10 @@ function release(code) {
   if (toRelease.length) Piano.release(toRelease, Math.max(Tone.now(), item.time + 0.08));
 }
 
-function toggleDrums() {
-  if (Tone.Transport.state === 'started') {
-    Tone.Transport.pause();
-    drumBtn.html('반주 시작');
-  } else {
-    Tone.Transport.start();
-    drumBtn.html('반주 멈춤');
-  }
+function toggleBacking() {
+  Band.accompanimentEnabled = !Band.accompanimentEnabled;
+  backingOutput.gain.rampTo(Band.accompanimentEnabled ? 1 : 0, 0.05);
+  drumBtn.html(Band.accompanimentEnabled ? '반주 멈춤' : '반주 시작');
   drumBtn.elt.blur();
 }
 
@@ -294,7 +294,7 @@ window.addEventListener('keydown', (event) => {
   if (scene !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.code === 'Space') {
     event.preventDefault();
-    if (!event.repeat) toggleDrums();
+    if (!event.repeat) toggleBacking();
     return;
   }
   if (!chordByCode[event.code] && !melodyByCode[event.code]) return;
