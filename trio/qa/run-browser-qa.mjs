@@ -190,8 +190,8 @@ function prepareWindowProbe() {
   const dark = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const offset = (x, y) => (y * canvas.width + x) * 4;
   const panes = Object.entries(WINDOW_ATLAS).flatMap(([code, bounds]) =>
-    bounds.map(([x, y, w, h], voice) => ({
-      id: code + '/' + voice,
+    bounds.map(([x, y, w, h], index) => ({
+      id: code + '/' + index,
       // Ignore resampling fringes where two neighbouring panes share a mullion.
       left: Math.ceil((x + w * 0.15) * sx), top: Math.ceil((y + h * 0.15) * sy),
       right: Math.floor((x + w * 0.85) * sx), bottom: Math.floor((y + h * 0.85) * sy),
@@ -220,6 +220,20 @@ async function prepareLights() {
 }
 async function litPanes() {
   return evaluate('qaLitPaneIds()');
+}
+function expectedPanes(code, voices) {
+  return Array.from({ length: voices * 2 }, (_, index) => code + '/' + index);
+}
+function assertDistinctPanes(atlas) {
+  const panes = Object.values(atlas).flat();
+  assert.equal(panes.length, 136, '26 keys should have 136 distinct windows');
+  for (const [index, [x, y, width, height]] of panes.entries()) {
+    assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1536 && y + height <= 1024);
+    for (const [otherX, otherY, otherWidth, otherHeight] of panes.slice(index + 1)) {
+      assert.ok(x + width <= otherX || otherX + otherWidth <= x ||
+        y + height <= otherY || otherY + otherHeight <= y, 'two windows must not share a source rectangle');
+    }
+  }
 }
 async function waitForPanes(expected) {
   let current;
@@ -277,6 +291,8 @@ try {
   assert.equal(results.beforeStart.source, results.staticOpening.source, 'p5 and the HTML opening must use the same dark art');
   const initial = await prepareLights();
   assert.deepEqual(initial.playableCodes, initial.atlasCodes, 'all playable keys must have window assignments');
+  assert.equal(initial.playableCodes.length, 26);
+  assertDistinctPanes(await evaluate('WINDOW_ATLAS'));
   assertOpeningLighting(initial);
   assert.deepEqual(await litPanes(), []);
   results.beforeStart.screenshot = await screenshot('stage-opening.png');
@@ -295,13 +311,13 @@ try {
   await key('Space', ' ', 32);
   results.bandStoppedBySpace = await backingState();
   assertBackingState(results.bandStoppedBySpace, false, '반주 시작');
-  const melody = ['KeyJ/0'];
+  const melody = expectedPanes('KeyJ', 1);
   await sendKey('keyDown', 'KeyJ', 'j', 74);
   await waitForPanes(melody);
   await sendKey('keyDown', 'KeyA', 'a', 65);
   const chordNotes = await evaluate("held.get('KeyA').notes");
-  const chord = chordNotes.map((_, i) => 'KeyA/' + i);
-  assert.equal(chord.length, 4);
+  assert.equal(chordNotes.length, 4);
+  const chord = expectedPanes('KeyA', chordNotes.length);
   await waitForPanes([...chord, ...melody]);
   results.pianoLights = { melody, chordNotes, overlap: [...chord, ...melody], screenshot: await screenshotStage('stage-piano-lit.png') };
   await sendKey('keyUp', 'KeyA', 'a', 65);
@@ -320,9 +336,10 @@ try {
     const letter = code.slice(3);
     await sendKey('keyDown', code, letter.toLowerCase(), letter.charCodeAt(0));
     const voices = await evaluate('held.get(' + JSON.stringify(code) + ').notes.length');
-    for (let i = 0; i < voices; ++i) allPanes.push(code + '/' + i);
+    allPanes.push(...expectedPanes(code, voices));
     await waitForPanes(allPanes);
   }
+  assert.equal(allPanes.length, 136);
   results.pianoLights.allKeys = {
     keys: initial.playableCodes.length, windows: allPanes.length, screenshot: await screenshotStage('stage-all-keys.png'),
   };

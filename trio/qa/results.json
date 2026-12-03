@@ -1,6 +1,6 @@
 {
   "staticOpening": {
-    "source": "http://127.0.0.1:62672/assets/city/city-stage.png?v=lights-off",
+    "source": "http://127.0.0.1:58379/assets/city/city-stage.png?v=lights-off",
     "windows": [
       [
         5,
@@ -92,7 +92,7 @@
     },
     "scene": "opening",
     "artworkLoaded": true,
-    "source": "http://127.0.0.1:62672/assets/city/city-stage.png?v=lights-off",
+    "source": "http://127.0.0.1:58379/assets/city/city-stage.png?v=lights-off",
     "screenshot": "stage-opening.png"
   },
   "initialLighting": {
@@ -243,7 +243,7 @@
     },
     "scene": "play",
     "artworkLoaded": true,
-    "source": "http://127.0.0.1:62672/assets/city/city-stage.png?v=lights-off",
+    "source": "http://127.0.0.1:58379/assets/city/city-stage.png?v=lights-off",
     "screenshot": "stage-wide.png"
   },
   "normalInitial": {
@@ -266,7 +266,8 @@
   },
   "pianoLights": {
     "melody": [
-      "KeyJ/0"
+      "KeyJ/0",
+      "KeyJ/1"
     ],
     "chordNotes": [
       "F4",
@@ -279,18 +280,23 @@
       "KeyA/1",
       "KeyA/2",
       "KeyA/3",
-      "KeyJ/0"
+      "KeyA/4",
+      "KeyA/5",
+      "KeyA/6",
+      "KeyA/7",
+      "KeyJ/0",
+      "KeyJ/1"
     ],
     "screenshot": {
       "file": "stage-piano-lit.png",
-      "sha256": "461eac2d24250df601ae74699228b9372e58ec3aeabadf7ff49f07e69dcebfce"
+      "sha256": "697ec97a9fdba3a9a3c8e6c163f13b5cb157d60d3c308f097d47c44b60762f81"
     },
     "allKeys": {
       "keys": 26,
-      "windows": 68,
+      "windows": 136,
       "screenshot": {
         "file": "stage-all-keys.png",
-        "sha256": "9ed6222497ed0b67a0ed966d7095e952de9380f9fe1dda17c601e56eeeb19791"
+        "sha256": "795d6b41c9042197cd6659c3d5d18fb19611526ac94d420e447207666178caf7"
       }
     }
   },
@@ -305,7 +311,7 @@
     "visibleY": 925.03125,
     "expected": 925.044375,
     "afterHit": -1000000000,
-    "now": 24147.799999998882
+    "now": 28059
   },
   "bpmBefore": 107.99999999999999,
   "bpmAfter": 131.99999999999997,
@@ -354,24 +360,24 @@
     },
     "scene": "play",
     "artworkLoaded": true,
-    "source": "http://127.0.0.1:62672/assets/city/city-stage.png?v=lights-off",
+    "source": "http://127.0.0.1:58379/assets/city/city-stage.png?v=lights-off",
     "screenshot": "stage-narrow.png"
   },
   "demoFirstStage": {
     "file": "stage-only.png",
-    "sha256": "510ec0b43c116e0e85cd65416874b10d3e5746c0f445041ab94eaf39f008edd1"
+    "sha256": "7d3ea4b937cd6ed7323bd8916a81119f01dc3f724c3ce73a80dc1e0a26152b2f"
   },
   "trumpetPlayed": "C5",
   "demo": {
     "scene": "play",
-    "presses": 23,
-    "piano": "Cmaj7 · high · B4 · D5 · E5 · G5",
+    "presses": 15,
+    "piano": "G7 · low · G2 · F3 · B3 · E4",
     "hand": "데모: 트럼펫·베이스 자동 연주",
     "trumpetSource": "samples",
     "bassHits": [
-      5591.39999999851,
-      5024.299999998882,
-      2807.699999999255,
+      8796.700000001118,
+      -1000000000,
+      -1000000000,
       -1000000000
     ]
   },
@@ -379,27 +385,30 @@
     "enabled": true,
     "transport": "started",
     "label": "반주 멈춤",
-    "presses": 23
+    "presses": 15
   },
   "demoScreenshot": "stage-demo.png",
   "demoLaterStage": {
     "file": "stage-only-later.png",
-    "sha256": "b90b0b15848cafa4f65698f7cd11edefe801cdbfa07cd016a955caf28849aa6f"
+    "sha256": "abd69d04c1c843f50ad6e0a1ab3b059148a1175844099f4da7e318c2d56214bf"
   },
   "demoLitPanes": [
-    "KeyC/0",
-    "KeyC/1",
-    "KeyC/2",
-    "KeyC/3",
-    "KeyD/0",
-    "KeyD/1",
-    "KeyD/2",
-    "KeyD/3",
     "KeyE/0",
     "KeyE/1",
     "KeyE/2",
     "KeyE/3",
-    "KeyN/0"
+    "KeyE/4",
+    "KeyE/5",
+    "KeyE/6",
+    "KeyE/7",
+    "KeyX/0",
+    "KeyX/1",
+    "KeyX/2",
+    "KeyX/3",
+    "KeyX/4",
+    "KeyX/5",
+    "KeyX/6",
+    "KeyX/7"
   ],
   "demoNarrow": {
     "viewport": [
@@ -430,7 +439,7 @@
     },
     "scene": "play",
     "artworkLoaded": true,
-    "source": "http://127.0.0.1:62672/assets/city/city-stage.png?v=lights-off",
+    "source": "http://127.0.0.1:58379/assets/city/city-stage.png?v=lights-off",
     "screenshot": "stage-narrow-demo.png"
   },
   "errors": []

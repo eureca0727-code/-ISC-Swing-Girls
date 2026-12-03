@@ -18,11 +18,12 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
-    this.litPanes = loadImage('assets/city/city-stage-lit.png');
+    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=paired-windows');
   },
 
   lightWindows(code, voiceCount, onset) {
-    const panes = WINDOW_ATLAS[code].slice(0, voiceCount);
+    // Consecutive pairs in the atlas belong to successive notes of this key.
+    const panes = WINDOW_ATLAS[code].slice(0, voiceCount * 2);
     const strike = { panes, onset, released: Infinity };
     this.strikes.add(strike);
     this.requestFrame();
