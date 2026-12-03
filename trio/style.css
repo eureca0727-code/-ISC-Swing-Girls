@@ -29,12 +29,24 @@ body {
 }
 
 #stage-shell {
+  position: relative;
   width: var(--scene-width);
   max-width: 100%;
   aspect-ratio: 3 / 2;
   flex: none;
   overflow: hidden;
   background: #111a29;
+}
+
+#opening-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#stage-frame {
+  position: absolute;
+  inset: 0;
 }
 
 #stage-frame,

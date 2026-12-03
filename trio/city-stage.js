@@ -4,9 +4,9 @@
 const CityStage = {
   width: 1500,
   height: 1000,
-  assetPath: 'assets/city/city-stage.png',
+  get assetPath() { return document.getElementById('opening-art').src; },
   artwork: null,
-  unlit: null,
+  litPanes: null,
   strikes: new Set(),
   frame: 0,
   wakeTimer: 0,
@@ -18,6 +18,7 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
+    this.litPanes = loadImage('assets/city/city-stage-lit.png');
   },
 
   lightWindows(code, voiceCount, onset) {
@@ -44,13 +45,12 @@ const CityStage = {
 
   draw() {
     if (!this.artwork?.width) return;
-    const source = this.artwork.canvas;
-    if (!this.unlit) this.unlit = CityLightMask.createUnlitCanvas(source);
+    const unlit = this.artwork.canvas;
     const ctx = drawingContext;
     ctx.save();
-    ctx.scale(this.width / source.width, this.height / source.height);
-    ctx.drawImage(this.unlit, 0, 0);
-    if (this.strikes.size) this.drawWindows(ctx, source);
+    ctx.scale(this.width / unlit.width, this.height / unlit.height);
+    ctx.drawImage(unlit, 0, 0);
+    if (this.strikes.size) this.drawWindows(ctx, this.litPanes.canvas);
     ctx.restore();
   },
 

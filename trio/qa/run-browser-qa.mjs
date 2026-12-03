@@ -22,6 +22,7 @@ const server = createServer((request, response) => {
 });
 await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
 const localPort = server.address().port;
+const entryUrl = `http://127.0.0.1:${localPort}/index.html`;
 
 const profile = mkdtempSync(join(tmpdir(), 'trio-chrome-qa-'));
 const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -48,6 +49,7 @@ const pending = new Map();
 const errors = [];
 let results = {};
 let currentPage = '';
+let pageLoaded = false;
 function call(method, params = {}) {
   return new Promise((resolveCall, rejectCall) => {
     const id = nextId++;
@@ -68,7 +70,7 @@ async function setViewport(width, height) {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 }
 async function navigate(query = '') {
-  currentPage = `http://127.0.0.1:${localPort}/index.html${query}`;
+  currentPage = entryUrl + query;
   await call('Page.navigate', { url: currentPage });
   await until(async () => evaluate('document.readyState === "complete" && !!document.querySelector("#stage-frame canvas")'));
 }
@@ -119,6 +121,65 @@ function assertBackingState(state, enabled, label) {
   assert.equal(state.label, label);
 }
 
+const lightingSamples = {
+  windows: [[651, 411], [666, 479], [124, 530], [732, 649]],
+  water: [[259, 527], [1120, 776], [1200, 810]],
+  lamps: [[646, 667], [891, 556], [818, 820], [1459, 449]],
+};
+
+function sampleLighting(canvas, locations) {
+  const ctx = canvas.getContext('2d');
+  const rgb = ([x, y]) => Array.from(ctx.getImageData(
+    Math.floor(x * canvas.width / 1536), Math.floor(y * canvas.height / 1024), 1, 1
+  ).data.slice(0, 3));
+  return Object.fromEntries(Object.entries(locations).map(([group, points]) => [group, points.map(rgb)]));
+}
+
+function assertOpeningLighting(samples) {
+  assert.ok(samples.windows.every(rgb => Math.max(...rgb) < 100), 'building glazing should initially be dark');
+  assert.ok(samples.water.every(rgb => Math.max(...rgb) < 120), 'river reflections should initially be dark');
+  assert.ok(samples.lamps.every(([r, g]) => r > 180 && g > 150), 'street lamps should still be on');
+}
+
+async function checkOpeningWithoutScripts() {
+  currentPage = entryUrl;
+  await call('Emulation.setScriptExecutionDisabled', { value: true });
+  let source, shot;
+  try {
+    pageLoaded = false;
+    await call('Page.navigate', { url: currentPage });
+    await until(() => pageLoaded);
+    const { frameTree } = await call('Page.getResourceTree');
+    const asset = frameTree.resources.find(r => r.type === 'Image' && new URL(r.url).pathname === '/assets/city/city-stage.png');
+    assert.ok(asset, 'the HTML must load the opening PNG with scripts disabled');
+    source = asset.url;
+    const response = await fetch(source);
+    assert.equal(response.status, 200);
+    assert.ok(Buffer.from(await response.arrayBuffer()).equals(readFileSync(join(root, 'assets/city/city-stage.png'))),
+      'the default artwork response must be the bundled opening PNG');
+    const { root: doc } = await call('DOM.getDocument');
+    const { nodeId } = await call('DOM.querySelector', { nodeId: doc.nodeId, selector: '#opening-art' });
+    const { model } = await call('DOM.getBoxModel', { nodeId });
+    const [x, y, right, , , bottom] = model.content;
+    assert.ok(right - x > 300 && bottom - y > 200, 'the static opening image must have visible dimensions');
+    shot = await call('Page.captureScreenshot', {
+      format: 'png', captureBeyondViewport: false, clip: { x, y, width: right - x, height: bottom - y, scale: 1 },
+    });
+  } finally {
+    await call('Emulation.setScriptExecutionDisabled', { value: false });
+  }
+  // Decode the screenshot taken with scripts off; these are composited screen pixels.
+  const samples = await evaluate(`(async () => {
+    const img = new Image(); img.src = ${JSON.stringify('data:image/png;base64,' + shot.data)};
+    await img.decode();
+    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    return (${sampleLighting})(canvas, ${JSON.stringify(lightingSamples)});
+  })()`);
+  assertOpeningLighting(samples);
+  return { source, ...samples };
+}
+
 // Sample the actual p5 canvas before any key is played. Compare pane pixels
 // against that same browser's unlit frame independently of animation state.
 function prepareWindowProbe() {
@@ -128,10 +189,6 @@ function prepareWindowProbe() {
   const sy = canvas.height / 1024;
   const dark = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const offset = (x, y) => (y * canvas.width + x) * 4;
-  const sample = ([x, y]) => {
-    const i = offset(Math.floor(x * sx), Math.floor(y * sy));
-    return Array.from(dark.slice(i, i + 3));
-  };
   const panes = Object.entries(WINDOW_ATLAS).flatMap(([code, bounds]) =>
     bounds.map(([x, y, w, h], voice) => ({
       id: code + '/' + voice,
@@ -156,13 +213,10 @@ function prepareWindowProbe() {
   return {
     playableCodes: [...CHORD_KEYS, ...MELODY_KEYS].map(key => key.code).sort(),
     atlasCodes: Object.keys(WINDOW_ATLAS).sort(),
-    windows: [[651, 411], [666, 479], [124, 530], [732, 649]].map(sample),
-    water: [[259, 527], [1120, 776], [1200, 810]].map(sample),
-    lamps: [[646, 667], [891, 556], [818, 820], [1459, 449]].map(sample),
   };
 }
 async function prepareLights() {
-  return evaluate('(' + prepareWindowProbe.toString() + ')()');
+  return evaluate(`({ ...(${prepareWindowProbe})(), ...(${sampleLighting})(document.querySelector('#stage-frame canvas'), ${JSON.stringify(lightingSamples)}) })`);
 }
 async function litPanes() {
   return evaluate('qaLitPaneIds()');
@@ -187,6 +241,7 @@ try {
   await new Promise((resolveOpen, rejectOpen) => { ws.addEventListener('open', resolveOpen, { once: true }); ws.addEventListener('error', rejectOpen, { once: true }); });
   ws.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
+    if (message.method === 'Page.loadEventFired') pageLoaded = true;
     if (message.id && pending.has(message.id)) {
       const entry = pending.get(message.id); pending.delete(message.id);
       clearTimeout(entry.timeout);
@@ -215,13 +270,16 @@ try {
   });
 
   await setViewport(1440, 1000);
+  results.staticOpening = await checkOpeningWithoutScripts();
   await navigate();
   results.beforeStart = await geometry();
+  assert.equal(results.beforeStart.scene, 'opening');
+  assert.equal(results.beforeStart.source, results.staticOpening.source, 'p5 and the HTML opening must use the same dark art');
   const initial = await prepareLights();
   assert.deepEqual(initial.playableCodes, initial.atlasCodes, 'all playable keys must have window assignments');
-  assert.ok(initial.windows.every(rgb => Math.max(...rgb) < 100), 'building glazing should initially be dark');
-  assert.ok(initial.water.every(rgb => Math.max(...rgb) < 120), 'river reflections should initially be dark');
-  assert.ok(initial.lamps.every(([r, g]) => r > 180 && g > 150), 'street lamps should still be on');
+  assertOpeningLighting(initial);
+  assert.deepEqual(await litPanes(), []);
+  results.beforeStart.screenshot = await screenshot('stage-opening.png');
   results.initialLighting = initial;
   await clickSelector('.start-ui button');
   await until(async () => evaluate('scene === "play"'), 30000);
