@@ -6,6 +6,10 @@ const CityStage = {
   height: 1000,
   assetPath: 'assets/city/city-stage.png',
   artwork: null,
+  unlit: null,
+  strikes: new Set(),
+  frame: 0,
+  wakeTimer: 0,
   foregroundAnchors: Object.freeze({
     left: Object.freeze({ x: 1090, y: 950 }),
     center: Object.freeze({ x: 1210, y: 950 }),
@@ -16,10 +20,74 @@ const CityStage = {
     this.artwork = loadImage(this.assetPath);
   },
 
+  lightWindows(code, voiceCount, onset) {
+    const panes = WINDOW_ATLAS[code].slice(0, voiceCount);
+    const strike = { panes, onset, released: Infinity };
+    this.strikes.add(strike);
+    this.requestFrame();
+    return strike;
+  },
+
+  releaseWindows(strike, time) {
+    strike.released = time;
+    this.requestFrame();
+  },
+
+  requestFrame() {
+    clearTimeout(this.wakeTimer);
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      redraw();
+    });
+  },
+
   draw() {
-    background('#101c2d');
-    if (this.artwork && this.artwork.width > 0) {
-      image(this.artwork, 0, 0, this.width, this.height);
+    if (!this.artwork?.width) return;
+    const source = this.artwork.canvas;
+    if (!this.unlit) this.unlit = CityLightMask.createUnlitCanvas(source);
+    const ctx = drawingContext;
+    ctx.save();
+    ctx.scale(this.width / source.width, this.height / source.height);
+    ctx.drawImage(this.unlit, 0, 0);
+    if (this.strikes.size) this.drawWindows(ctx, source);
+    ctx.restore();
+  },
+
+  drawWindows(ctx, source) {
+    // Piano attacks are scheduled on the audio clock (including swing/quantization).
+    const now = Tone.immediate();
+    const levels = new Map();
+    let animate = false;
+    let wakeAt = Infinity;
+    for (const strike of this.strikes) {
+      if (now >= strike.released + 2) {
+        this.strikes.delete(strike);
+        continue;
+      }
+      if (now < strike.onset) {
+        wakeAt = Math.min(wakeAt, strike.onset);
+        continue;
+      }
+      const rise = Math.min(1, (now - strike.onset) / 0.075);
+      // Stay bright for 1.6 s after release, then dim over the last 0.4 s.
+      const tail = Math.min(1, (strike.released + 2 - now) / 0.4);
+      const brightness = Math.min(rise, tail);
+      if (rise < 1 || tail < 1) animate = true;
+      else wakeAt = Math.min(wakeAt, strike.released + 1.6);
+      for (const pane of strike.panes) {
+        // Re-striking a key renews its light without drawing the pane twice.
+        levels.set(pane, Math.max(levels.get(pane) || 0, brightness));
+      }
+    }
+    for (const [[x, y, w, h], level] of levels) {
+      ctx.globalAlpha = level;
+      ctx.drawImage(source, x, y, w, h, x, y, w, h);
+    }
+    if (animate) this.requestFrame();
+    else if (Number.isFinite(wakeAt)) {
+      clearTimeout(this.wakeTimer);
+      this.wakeTimer = setTimeout(() => this.requestFrame(), (wakeAt - now) * 1000);
     }
   },
 

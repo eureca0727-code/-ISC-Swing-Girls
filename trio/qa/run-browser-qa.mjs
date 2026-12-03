@@ -47,10 +47,15 @@ let nextId = 1;
 const pending = new Map();
 const errors = [];
 let results = {};
+let currentPage = '';
 function call(method, params = {}) {
   return new Promise((resolveCall, rejectCall) => {
     const id = nextId++;
-    pending.set(id, { resolveCall, rejectCall });
+    const timeout = setTimeout(() => {
+      pending.delete(id);
+      rejectCall(new Error('Browser timed out during ' + method));
+    }, 30000);
+    pending.set(id, { resolveCall, rejectCall, timeout });
     ws.send(JSON.stringify({ id, method, params }));
   });
 }
@@ -63,7 +68,8 @@ async function setViewport(width, height) {
   await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
 }
 async function navigate(query = '') {
-  await call('Page.navigate', { url: `http://127.0.0.1:${localPort}/index.html${query}` });
+  currentPage = `http://127.0.0.1:${localPort}/index.html${query}`;
+  await call('Page.navigate', { url: currentPage });
   await until(async () => evaluate('document.readyState === "complete" && !!document.querySelector("#stage-frame canvas")'));
 }
 async function clickSelector(selector) {
@@ -74,11 +80,13 @@ async function clickSelector(selector) {
   await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
   await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
 }
+function sendKey(type, code, keyName, virtualKeyCode) {
+  return call('Input.dispatchKeyEvent', { type, key: keyName, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode });
+}
 async function key(code, keyName, virtualKeyCode) {
-  const common = { key: keyName, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode };
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', ...common });
+  await sendKey('keyDown', code, keyName, virtualKeyCode);
   await sleep(120);
-  await call('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+  await sendKey('keyUp', code, keyName, virtualKeyCode);
 }
 async function screenshot(name) {
   const shot = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -111,6 +119,65 @@ function assertBackingState(state, enabled, label) {
   assert.equal(state.label, label);
 }
 
+// Sample the actual p5 canvas before any key is played. Compare pane pixels
+// against that same browser's unlit frame independently of animation state.
+function prepareWindowProbe() {
+  const canvas = document.querySelector('#stage-frame canvas');
+  const ctx = canvas.getContext('2d');
+  const sx = canvas.width / 1536;
+  const sy = canvas.height / 1024;
+  const dark = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const offset = (x, y) => (y * canvas.width + x) * 4;
+  const sample = ([x, y]) => {
+    const i = offset(Math.floor(x * sx), Math.floor(y * sy));
+    return Array.from(dark.slice(i, i + 3));
+  };
+  const panes = Object.entries(WINDOW_ATLAS).flatMap(([code, bounds]) =>
+    bounds.map(([x, y, w, h], voice) => ({
+      id: code + '/' + voice,
+      // Ignore resampling fringes where two neighbouring panes share a mullion.
+      left: Math.ceil((x + w * 0.15) * sx), top: Math.ceil((y + h * 0.15) * sy),
+      right: Math.floor((x + w * 0.85) * sx), bottom: Math.floor((y + h * 0.85) * sy),
+    }))
+  );
+  window.qaLitPaneIds = () => {
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    return panes.filter(pane => {
+      let brighter = 0;
+      for (let y = pane.top; y < pane.bottom; ++y) {
+        for (let x = pane.left; x < pane.right; ++x) {
+          const i = offset(x, y);
+          if (frame[i] - dark[i] > 18 && ++brighter >= 3) return true;
+        }
+      }
+      return false;
+    }).map(pane => pane.id).sort();
+  };
+  return {
+    playableCodes: [...CHORD_KEYS, ...MELODY_KEYS].map(key => key.code).sort(),
+    atlasCodes: Object.keys(WINDOW_ATLAS).sort(),
+    windows: [[651, 411], [666, 479], [124, 530], [732, 649]].map(sample),
+    water: [[259, 527], [1120, 776], [1200, 810]].map(sample),
+    lamps: [[646, 667], [891, 556], [818, 820], [1459, 449]].map(sample),
+  };
+}
+async function prepareLights() {
+  return evaluate('(' + prepareWindowProbe.toString() + ')()');
+}
+async function litPanes() {
+  return evaluate('qaLitPaneIds()');
+}
+async function waitForPanes(expected) {
+  let current;
+  const deadline = Date.now() + 2500;
+  do {
+    current = await litPanes();
+    if (JSON.stringify(current) === JSON.stringify(expected)) return;
+    await sleep(60);
+  } while (Date.now() < deadline);
+  assert.deepEqual(current, expected, 'painted panes should match the played keys and voices');
+}
+
 try {
   const debugPortFile = join(profile, 'DevToolsActivePort');
   const debugPort = await until(() => existsSync(debugPortFile) && Number(readFileSync(debugPortFile, 'utf8').split(/\r?\n/)[0]), 15000);
@@ -122,10 +189,19 @@ try {
     const message = JSON.parse(event.data);
     if (message.id && pending.has(message.id)) {
       const entry = pending.get(message.id); pending.delete(message.id);
+      clearTimeout(entry.timeout);
       if (message.error) entry.rejectCall(new Error(message.error.message));
       else entry.resolveCall(message.result);
     }
-    if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text);
+    if (message.method === 'Runtime.exceptionThrown') {
+      const { exceptionDetails } = message.params;
+      errors.push({
+        type: 'uncaught', page: currentPage,
+        message: exceptionDetails.exception?.description || exceptionDetails.text,
+        source: exceptionDetails.url,
+        frames: exceptionDetails.stackTrace?.callFrames,
+      });
+    }
     if (message.method === 'Log.entryAdded' && message.params.entry.level === 'error') errors.push({text:message.params.entry.text,url:message.params.entry.url});
     if (message.method === 'Network.responseReceived' && message.params.response.status >= 400) errors.push({status:message.params.response.status,url:message.params.response.url});
   });
@@ -133,10 +209,20 @@ try {
   await call('Runtime.enable');
   await call('Log.enable');
   await call('Network.enable');
+  // Keyboard/window tests exercise the normal entry with camera access declined.
+  await call('Browser.setPermission', {
+    origin: 'http://127.0.0.1:' + localPort, permission: { name: 'camera' }, setting: 'denied',
+  });
 
   await setViewport(1440, 1000);
   await navigate();
   results.beforeStart = await geometry();
+  const initial = await prepareLights();
+  assert.deepEqual(initial.playableCodes, initial.atlasCodes, 'all playable keys must have window assignments');
+  assert.ok(initial.windows.every(rgb => Math.max(...rgb) < 100), 'building glazing should initially be dark');
+  assert.ok(initial.water.every(rgb => Math.max(...rgb) < 120), 'river reflections should initially be dark');
+  assert.ok(initial.lamps.every(([r, g]) => r > 180 && g > 150), 'street lamps should still be on');
+  results.initialLighting = initial;
   await clickSelector('.start-ui button');
   await until(async () => evaluate('scene === "play"'), 30000);
   results.normalWide = await geometry();
@@ -151,9 +237,41 @@ try {
   await key('Space', ' ', 32);
   results.bandStoppedBySpace = await backingState();
   assertBackingState(results.bandStoppedBySpace, false, '반주 시작');
+  const melody = ['KeyJ/0'];
+  await sendKey('keyDown', 'KeyJ', 'j', 74);
+  await waitForPanes(melody);
+  await sendKey('keyDown', 'KeyA', 'a', 65);
+  const chordNotes = await evaluate("held.get('KeyA').notes");
+  const chord = chordNotes.map((_, i) => 'KeyA/' + i);
+  assert.equal(chord.length, 4);
+  await waitForPanes([...chord, ...melody]);
+  results.pianoLights = { melody, chordNotes, overlap: [...chord, ...melody], screenshot: await screenshotStage('stage-piano-lit.png') };
+  await sendKey('keyUp', 'KeyA', 'a', 65);
+  await sleep(1450);
+  assert.deepEqual(await litPanes(), [...chord, ...melody], 'released chord should persist');
+  await sleep(1050);
+  assert.deepEqual(await litPanes(), melody, 'released chord should go dark while held melody is still bright');
+  await sendKey('keyUp', 'KeyJ', 'j', 74);
   await key('KeyA', 'a', 65);
-  await sleep(300);
+  await waitForPanes([...chord, ...melody]);
+  await sleep(2600);
+  assert.deepEqual(await litPanes(), [], 'all panes should return to baseline after key release');
   results.piano = await evaluate('({status:pianoStatus.textContent, held:held.size, presses:Band.pressTimes.length})');
+  const allPanes = [];
+  for (const code of initial.playableCodes) {
+    const letter = code.slice(3);
+    await sendKey('keyDown', code, letter.toLowerCase(), letter.charCodeAt(0));
+    const voices = await evaluate('held.get(' + JSON.stringify(code) + ').notes.length');
+    for (let i = 0; i < voices; ++i) allPanes.push(code + '/' + i);
+    await waitForPanes(allPanes);
+  }
+  results.pianoLights.allKeys = {
+    keys: initial.playableCodes.length, windows: allPanes.length, screenshot: await screenshotStage('stage-all-keys.png'),
+  };
+  for (const code of initial.playableCodes) {
+    const letter = code.slice(3);
+    await sendKey('keyUp', code, letter.toLowerCase(), letter.charCodeAt(0));
+  }
   await evaluate('document.querySelector(".bass-pad").scrollIntoView({block:"center"})');
   await sleep(100);
   const bass = await evaluate(`(() => { const r=document.querySelector('.bass-pad').getBoundingClientRect(); return {x:r.x+r.width*.7,y:r.y+r.height*.84, visibleY:document.querySelector('.bass-string').getBoundingClientRect().y, expected: BassPad.stringY(0)}; })()`);
@@ -181,6 +299,7 @@ try {
 
   await setViewport(1440, 1200);
   await navigate('?demo');
+  await prepareLights();
   await clickSelector('.start-ui button');
   await until(async () => evaluate('scene === "play"'), 30000);
   await evaluate('window.scrollTo(0,0)');
@@ -193,7 +312,7 @@ try {
   assert.ok(results.demo.presses > 0, '?demo must auto-play piano notes');
   results.demoScreenshot = await screenshot('stage-demo.png');
   results.demoLaterStage = await screenshotStage('stage-only-later.png');
-  results.stageStayedStatic = results.demoFirstStage.sha256 === results.demoLaterStage.sha256;
+  results.demoLitPanes = await until(async () => { const lights = await litPanes(); return lights.length && lights; }, 4000);
   await setViewport(390, 844);
   await evaluate('window.scrollTo(0,0)');
   await sleep(200);
@@ -202,6 +321,7 @@ try {
   results.errors = errors;
   writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results, null, 2));
+  assert.equal(errors.filter(error => error.type === 'uncaught').length, 0, 'uncaught browser exception (see results.json)');
 } finally {
   if (ws) ws.close();
   chrome.kill();

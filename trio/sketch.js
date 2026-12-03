@@ -1,4 +1,4 @@
-// Trio performance on a static, 3:2 Seoul riverside stage.
+// Trio performance on a 3:2 Seoul riverside stage.
 // Audio timing remains in piano.js, audio.js, trumpet.js and bass.js.
 let scene = 'opening'; // opening -> loading -> play
 let statusMsg = '';
@@ -10,7 +10,7 @@ let backingOutput;
 let startUi, startButton, startStatus, playPanels;
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus;
 const bassLines = [];
-const held = new Map(); // code -> { notes, time }
+const held = new Map(); // Physical key → sounding notes, scheduled onset and lit panes.
 const chordByCode = Object.fromEntries(CHORD_KEYS.map((key) => [key.code, key]));
 const melodyByCode = Object.fromEntries(MELODY_KEYS.map((key) => [key.code, key]));
 const demoMode = new URLSearchParams(location.search).has('demo');
@@ -24,7 +24,7 @@ function setup() {
   buildStartUi();
   buildControls();
   buildInstrumentPanels();
-  noLoop(); // The city is a fixed illustration, with no frame-by-frame grain.
+  noLoop(); // The stage requests frames during window light transitions.
   window.addEventListener('resize', syncBassRect);
   window.addEventListener('scroll', syncBassRect, { passive: true });
   setInterval(updateInstrumentUi, 100);
@@ -83,7 +83,7 @@ function buildInstrumentPanels() {
 
   const pianoPanel = document.createElement('section');
   pianoPanel.className = 'instrument-panel piano-panel';
-  pianoPanel.innerHTML = '<h2>PIANO</h2><p>키보드 · Shift로 강세</p>';
+  pianoPanel.innerHTML = '<h2>PIANO</h2><p>A–Z로 창문 연주 · Shift로 강세</p>';
   pianoStatus = document.createElement('output');
   pianoStatus.className = 'instrument-status';
   pianoStatus.textContent = '건반을 눌러 연주';
@@ -260,7 +260,8 @@ function press(code, strong) {
   const velocity = (strong ? 0.95 : 0.5) + (melodyKey ? 0.05 : 0);
   Piano.attack(notes, velocity, time);
   Band.registerPress(time);
-  held.set(code, { notes, time });
+  const lights = CityStage.lightWindows(code, notes.length, time);
+  held.set(code, { notes, time, lights });
   Tone.Draw.schedule(() => {
     pianoStatus.textContent = chordKey
       ? `${chord.name} · ${chordKey.register} · ${notes.join(' · ')}`
@@ -274,7 +275,9 @@ function release(code) {
   held.delete(code);
   const stillHeld = new Set([...held.values()].flatMap((value) => value.notes));
   const toRelease = item.notes.filter((note) => !stillHeld.has(note));
-  if (toRelease.length) Piano.release(toRelease, Math.max(Tone.now(), item.time + 0.08));
+  const releaseTime = Math.max(Tone.now(), item.time + 0.08);
+  if (toRelease.length) Piano.release(toRelease, releaseTime);
+  CityStage.releaseWindows(item.lights, releaseTime);
 }
 
 function toggleBacking() {

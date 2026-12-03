@@ -30,6 +30,125 @@
     "artworkLoaded": true,
     "source": "assets/city/city-stage.png"
   },
+  "initialLighting": {
+    "playableCodes": [
+      "KeyA",
+      "KeyB",
+      "KeyC",
+      "KeyD",
+      "KeyE",
+      "KeyF",
+      "KeyG",
+      "KeyH",
+      "KeyI",
+      "KeyJ",
+      "KeyK",
+      "KeyL",
+      "KeyM",
+      "KeyN",
+      "KeyO",
+      "KeyP",
+      "KeyQ",
+      "KeyR",
+      "KeyS",
+      "KeyT",
+      "KeyU",
+      "KeyV",
+      "KeyW",
+      "KeyX",
+      "KeyY",
+      "KeyZ"
+    ],
+    "atlasCodes": [
+      "KeyA",
+      "KeyB",
+      "KeyC",
+      "KeyD",
+      "KeyE",
+      "KeyF",
+      "KeyG",
+      "KeyH",
+      "KeyI",
+      "KeyJ",
+      "KeyK",
+      "KeyL",
+      "KeyM",
+      "KeyN",
+      "KeyO",
+      "KeyP",
+      "KeyQ",
+      "KeyR",
+      "KeyS",
+      "KeyT",
+      "KeyU",
+      "KeyV",
+      "KeyW",
+      "KeyX",
+      "KeyY",
+      "KeyZ"
+    ],
+    "windows": [
+      [
+        5,
+        12,
+        19
+      ],
+      [
+        5,
+        12,
+        20
+      ],
+      [
+        5,
+        12,
+        20
+      ],
+      [
+        5,
+        12,
+        20
+      ]
+    ],
+    "water": [
+      [
+        2,
+        51,
+        71
+      ],
+      [
+        3,
+        51,
+        72
+      ],
+      [
+        1,
+        57,
+        79
+      ]
+    ],
+    "lamps": [
+      [
+        254,
+        228,
+        192
+      ],
+      [
+        253,
+        221,
+        173
+      ],
+      [
+        254,
+        217,
+        169
+      ],
+      [
+        252,
+        224,
+        182
+      ]
+    ]
+  },
   "normalWide": {
     "viewport": [
       1440,
@@ -80,18 +199,48 @@
     "label": "반주 시작",
     "presses": 0
   },
+  "pianoLights": {
+    "melody": [
+      "KeyJ/0"
+    ],
+    "chordNotes": [
+      "F4",
+      "A4",
+      "C5",
+      "E5"
+    ],
+    "overlap": [
+      "KeyA/0",
+      "KeyA/1",
+      "KeyA/2",
+      "KeyA/3",
+      "KeyJ/0"
+    ],
+    "screenshot": {
+      "file": "stage-piano-lit.png",
+      "sha256": "319465c206201b5d44ae601dad872e11149e4beb8ea54ef4bf9e3157c9dc5f66"
+    },
+    "allKeys": {
+      "keys": 26,
+      "windows": 68,
+      "screenshot": {
+        "file": "stage-all-keys.png",
+        "sha256": "86fee8deca97e0e8a408acb9d271972c084bc68d02166b5b511cb833ccfd31e5"
+      }
+    }
+  },
   "piano": {
-    "status": "Dm7 · mid · F4 · A4 · C5 · E5",
+    "status": "Cmaj7 · mid · E4 · G4 · B4 · D5",
     "held": 0,
-    "presses": 1
+    "presses": 3
   },
   "bass": {
     "x": 1207.55625,
     "y": 925.044375,
     "visibleY": 925.03125,
     "expected": 925.044375,
-    "afterHit": 8685.900000000373,
-    "now": 8840
+    "afterHit": 22955.700000001118,
+    "now": 23100.10000000149
   },
   "bpmBefore": 107.99999999999999,
   "bpmAfter": 131.99999999999997,
@@ -103,13 +252,13 @@
     "enabled": true,
     "transport": "started",
     "label": "반주 멈춤",
-    "presses": 2
+    "presses": 27
   },
   "bandStopped": {
     "enabled": false,
     "transport": "started",
     "label": "반주 시작",
-    "presses": 2
+    "presses": 27
   },
   "normalNarrow": {
     "viewport": [
@@ -145,34 +294,44 @@
   },
   "demoFirstStage": {
     "file": "stage-only.png",
-    "sha256": "80432b5cf6ed88d7a4e2d8d2ee84a3d2b50f78ae206f7f883eb69a2fc080bbba"
+    "sha256": "510ec0b43c116e0e85cd65416874b10d3e5746c0f445041ab94eaf39f008edd1"
   },
-  "trumpetPlayed": "C5",
+  "trumpetPlayed": "D5",
   "demo": {
     "scene": "play",
-    "presses": 14,
-    "piano": "G6",
+    "presses": 11,
+    "piano": "Cmaj7 · low · C3 · G3 · B3 · E4",
     "hand": "데모: 트럼펫·베이스 자동 연주",
     "trumpetSource": "samples",
     "bassHits": [
+      3884.9000000003725,
+      5551.0999999996275,
       -1000000000,
-      2233.4000000003725,
-      -1000000000,
-      3332.7999999988824
+      -1000000000
     ]
   },
   "demoBacking": {
     "enabled": true,
     "transport": "started",
     "label": "반주 멈춤",
-    "presses": 14
+    "presses": 11
   },
   "demoScreenshot": "stage-demo.png",
   "demoLaterStage": {
     "file": "stage-only-later.png",
-    "sha256": "80432b5cf6ed88d7a4e2d8d2ee84a3d2b50f78ae206f7f883eb69a2fc080bbba"
+    "sha256": "cec97e20441a8c9676e5ce81031743c7d1a734b7f328065a8904ef2c8bfc1d08"
   },
-  "stageStayedStatic": true,
+  "demoLitPanes": [
+    "KeyC/0",
+    "KeyC/1",
+    "KeyC/2",
+    "KeyC/3",
+    "KeyF/0",
+    "KeyF/1",
+    "KeyF/2",
+    "KeyF/3",
+    "KeyN/0"
+  ],
   "demoNarrow": {
     "viewport": [
       390,

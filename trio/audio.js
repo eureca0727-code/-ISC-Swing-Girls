@@ -190,6 +190,9 @@ function makeBand(bandOut, on) {
   let accentNext = false;
 
   return new Tone.Sequence((time, step) => {
+    // After a stalled frame, expired hits would all be clamped to the same
+    // audio instant. Resume the groove on the next playable subdivision.
+    if (time < Tone.immediate()) return;
     if (!Band.accompanimentEnabled) {
       Band.activity = 0;
       filling = false;
