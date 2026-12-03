@@ -72,8 +72,8 @@
     "y": 925.044375,
     "visibleY": 925.03125,
     "expected": 925.044375,
-    "afterHit": 3228,
-    "now": 3383.2999999523163
+    "afterHit": 8964.400000000373,
+    "now": 9189.600000000559
   },
   "bpmBefore": 107.99999999999999,
   "bpmAfter": 131.99999999999997,
@@ -123,26 +123,26 @@
   },
   "demoFirstStage": {
     "file": "stage-only.png",
-    "sha256": "84317e46056472d8da3527c315203ee2e0158e13f1d43ffa4fc51005269e04ab"
+    "sha256": "0017cf4277340c4af8e07b1bb7a2b619e935bf2b89b09dd84d8f848ef031ea27"
   },
-  "trumpetPlayed": "A4",
+  "trumpetPlayed": "D5",
   "demo": {
     "scene": "play",
     "presses": 15,
-    "piano": "D5",
+    "piano": "G6",
     "hand": "데모: 트럼펫·베이스 자동 연주",
     "trumpetSource": "samples",
     "bassHits": [
-      2888.100000143051,
       -1000000000,
-      -1000000000,
-      1772
+      5259,
+      1925.1000000005588,
+      4709.100000000559
     ]
   },
   "demoScreenshot": "stage-demo.png",
   "demoLaterStage": {
     "file": "stage-only-later.png",
-    "sha256": "84317e46056472d8da3527c315203ee2e0158e13f1d43ffa4fc51005269e04ab"
+    "sha256": "0017cf4277340c4af8e07b1bb7a2b619e935bf2b89b09dd84d8f848ef031ea27"
   },
   "stageStayedStatic": true,
   "demoNarrow": {
