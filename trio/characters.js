@@ -1,12 +1,12 @@
 // 무대 위 캐릭터 3명: 구역마다 한 명씩 (빌딩 = 피아노, 도로 = 베이스, 숲 = 트럼펫)
-//   평소: 곡이 흐르는 동안 박자에 맞춰 평소 동작을 반복
-//   강세: 그 악기를 실제로 친(분) 순간 강세 동작을 한 번 재생
-//   트럼펫은 부는 동안에만 연주 동작을 반복하고, 안 불 때는 멈춰 있음
+//   피아노·베이스: 평소엔 가만히 서 있다가, 친 순간 강세 동작을 한 번 재생
+//   트럼펫: 부는 동안에만 연주 동작을 반복하고(새로 불 때 강세), 안 불 때는 멈춰 있음
 // 위치는 무대 좌표(1500 × 1000)로 적음. x, y = 발끝 가운데, size = 그림 한 변 크기
 
 const CHARACTER_SPECS = {
-  piano:   { idle: 12, accent: 16, x: 560,  y: 700, size: 280 },
-  bass:    { idle: 12, accent: 16, x: 790,  y: 870, size: 265 },
+  // still: 평소엔 가만히 서 있고, 연주가 들어올 때만 강세 동작으로 움직임
+  piano:   { idle: 12, accent: 16, x: 560,  y: 700, size: 280, still: true },
+  bass:    { idle: 12, accent: 16, x: 790,  y: 870, size: 265, still: true },
   trumpet: { idle: 6,  accent: 13, x: 1300, y: 790, size: 265, onlyWhilePlaying: true },
 };
 const CHARACTER_FEET = 0.89;      // 그림 안에서 발끝이 있는 높이 (위에서부터 비율)
@@ -152,7 +152,7 @@ const Characters = {
       let src;
       if (accentFrame < c.accent.length) src = c.accent[accentFrame];
       else {
-        const moving = running && (!c.spec.onlyWhilePlaying || Trumpet.playing);
+        const moving = running && !c.spec.still && (!c.spec.onlyWhilePlaying || Trumpet.playing);
         src = moving ? c.idle[Math.floor(beat * CHARACTER_IDLE_PER_BEAT) % c.idle.length] : c.idle[0];
       }
       if (src !== c.shown) {
