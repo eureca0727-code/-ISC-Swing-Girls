@@ -80,7 +80,7 @@ const BassPad = {
 
   pluck(k, velocity) {
     const nowMs = performance.now();
-    if (nowMs - this.lastPluck < 70) return; // 같은 줄을 문질러도 한 번만
+    if (Band.ended || nowMs - this.lastPluck < 70) return; // 같은 줄을 문질러도 한 번만
     this.lastPluck = nowMs;
     const t = Band.noteTime();
     const chord = Band.chordAtTime(t);

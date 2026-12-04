@@ -146,6 +146,12 @@ const Hand = {
 };
 
 // ---------- 트럼펫 소리 ----------
+const TRUMPET_URLS = {
+  F3: "F3.mp3", A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3", F4: "F4.mp3", G4: "G4.mp3",
+  "A#4": "As4.mp3", D5: "D5.mp3", F5: "F5.mp3", A5: "A5.mp3", C6: "C6.mp3",
+};
+const TRUMPET_BASE = "https://nbrosowsky.github.io/tonejs-instruments/samples/trumpet/";
+
 // 무료 공개 악기 샘플 (nbrosowsky/tonejs-instruments). 못 불러오면 신시 소리로 대체
 // 소리 크기는 볼륨 조절기(gain)로 계속 바꿈 → 부는 도중에도 커지고 작아짐
 const Trumpet = {
@@ -178,11 +184,8 @@ const Trumpet = {
         resolve(this.source);
       };
       this.inst = new Tone.Sampler({
-        urls: {
-          F3: "F3.mp3", A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3", F4: "F4.mp3", G4: "G4.mp3",
-          "A#4": "As4.mp3", D5: "D5.mp3", F5: "F5.mp3", A5: "A5.mp3", C6: "C6.mp3",
-        },
-        baseUrl: "https://nbrosowsky.github.io/tonejs-instruments/samples/trumpet/",
+        urls: TRUMPET_URLS,
+        baseUrl: TRUMPET_BASE,
         release: 0.25,
         onload: () => {
           if (done) return;
@@ -207,7 +210,7 @@ const Trumpet = {
 
   // 손 상태가 바뀔 때마다 호출. two = 두 손이 다 보이나, d = 거리, level = 편 정도(0~1)
   update(two, d, level) {
-    if (!this.source) return;
+    if (!this.source || Band.ended) return;
     const on = two && (this.playing ? level > LEVEL_OFF : level > LEVEL_ON);
     if (on) {
       this.gain.gain.rampTo(0.2 + 0.8 * level, 0.08);

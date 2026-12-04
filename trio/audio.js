@@ -32,13 +32,17 @@ const Band = {
   lastFill: -Infinity,
   activity: 0,         // 0~1, 최근에 얼마나 많이 쳤는지
   humanBassUntil: -Infinity, // 이 시각까지는 사람이 베이스를 치는 중 → 자동 베이스 쉼
+  ended: false,        // 정해진 곡이 끝났나
+  form: null,          // 정해진 곡이면 마디별 { section, chord } 목록 (null = 4마디 진행 무한 반복)
 
   // 시각 t가 몇 번째 박인지 (스윙은 박 위치 계산에 영향 없음)
   beatAt(t) {
     return Math.floor(Tone.Transport.getTicksAtTime(t) / Tone.Transport.PPQ + 0.01);
   },
   chordAt(beatIndex) {
-    return PROGRESSION[Math.floor(Math.max(0, beatIndex) / 4) % PROGRESSION.length];
+    const bar = Math.floor(Math.max(0, beatIndex) / 4);
+    if (this.form) return this.form[Math.min(bar, this.form.length - 1)].chord;
+    return PROGRESSION[bar % PROGRESSION.length];
   },
   chordAtTime(t) {
     return this.chordAt(this.beatAt(t));
@@ -106,6 +110,8 @@ function makeDrums(out) {
   const FILL_SNARE = { 4: 0.35, 5: 0.45, 6: 0.6, 7: 0.8 };            // 3·4박 스네어 크레셴도
 
   return {
+    kit,
+    ride,
     // 평소 패턴. accent = 필인 다음 마디 첫 박을 크게
     normal(time, step, accent) {
       if (step in RIDE) {
@@ -154,7 +160,7 @@ function makeBass(out) {
     return Math.min(52, Math.max(31, midi));
   };
 
-  return (time, beatIdx) => {
+  const walk = (time, beatIdx) => {
     const chord = Band.chordAt(beatIdx);
     const idx = beatIdx % 4; // 마디 안에서 몇 번째 박인지
     const R = rootMidi(chord);
@@ -178,6 +184,8 @@ function makeBass(out) {
     bass.triggerAttackRelease(Tone.Frequency(midi, "midi").toNote(), Tone.Time("4n").toSeconds() * 0.92, time, vel);
     return midi;
   };
+  walk.synth = bass; // 정해진 곡에서 베이스 리프를 칠 때 같은 악기를 씀
+  return walk;
 }
 
 // ---------- 밴드 전체 ----------

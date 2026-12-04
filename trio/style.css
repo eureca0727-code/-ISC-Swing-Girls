@@ -3,7 +3,7 @@
   --ui-bg: #080e19;
   --ui-ink: #e9e8dd;
   --ui-line: #5b6572;
-  --scene-width: min(1500px, calc(100vw - 48px), calc(150svh - 222px));
+  --scene-width: min(1500px, calc(100vw - 48px), calc(150svh - 450px)); /* 무대 + 바로 아래 베이스 줄 칸이 한 화면에 들어오게 */
 }
 
 * { box-sizing: border-box; }
@@ -238,4 +238,277 @@ body {
   .instrument-grid { grid-template-columns: 1fr; }
 
   .instrument-panel { min-height: 108px; }
+}
+
+/* ---------- 곡 선택 (스윙 / 비밥) ---------- */
+.start-ui .song-picker { display: flex; gap: 0; }
+.start-ui .song-picker button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 16px;
+  border: 1px solid var(--ui-line);
+  background: transparent;
+  color: var(--ui-ink);
+  font-weight: 400;
+}
+.start-ui .song-picker button + button { border-left: none; }
+.start-ui .song-picker button strong { font-size: 14px; }
+.start-ui .song-picker button small { font-size: 11px; color: #aeb7c0; }
+.start-ui .song-picker button.is-picked {
+  background: #d3b98f;
+  border-color: #c9bdab;
+  color: #101a27;
+}
+.start-ui .song-picker button.is-picked small { color: #3a3226; }
+
+/* ---------- 오프닝 커튼 ---------- */
+#curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  cursor: pointer;
+}
+.curtain-drape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% + 2px);
+  /* 벨벳 주름: 어두운 빨강 ↔ 밝은 빨강 반복 + 위아래 그늘 */
+  background:
+    linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.5)),
+    repeating-linear-gradient(to right, #5e0c15 0, #a11b29 33px, #5e0c15 66px);
+}
+/* 가운데 이음새는 천이 겹쳐 접힌 것처럼 그늘 */
+.curtain-drape.left { left: 0; box-shadow: inset -10px 0 14px -6px rgba(0, 0, 0, .55); }
+.curtain-drape.right { right: 0; background-position: 0 0, 33px 0; box-shadow: inset 10px 0 14px -6px rgba(0, 0, 0, .55); }
+/* 시작하면 먼저 간판과 글씨가 위로 올라가고, 그다음 커튼이 양옆으로 열림 */
+.curtain-title { transition: transform 1.2s cubic-bezier(.55, 0, .35, 1); }
+.curtain-drape { transition: transform 1.8s cubic-bezier(.6, 0, .3, 1) .4s; }
+#curtain.is-open { pointer-events: none; }
+#curtain.is-open .curtain-drape.left { transform: translateX(-100%); }
+#curtain.is-open .curtain-drape.right { transform: translateX(100%); }
+#curtain.is-open .curtain-title { transform: translateY(-102%); }
+
+.curtain-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0,0,0,.6);
+  /* 간판 위로 떨어지는 은은한 조명 */
+  background: radial-gradient(ellipse 38% 34% at 50% 40%, rgba(255, 226, 170, .16), rgba(255, 226, 170, 0) 70%);
+}
+
+/* 나무 간판: 위에서 가는 끈 두 줄로 매달려 아주 천천히 흔들림 */
+.curtain-sign {
+  --rope: 700px;
+  position: relative;
+  margin-bottom: 14px;
+  transform-origin: 50% calc(-1 * var(--rope));
+  animation: sign-sway 5.5s ease-in-out infinite alternate;
+}
+.curtain-sign::before,
+.curtain-sign::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% - 14px);
+  width: 2px;
+  height: var(--rope);
+  background: linear-gradient(to right, #1c140e, #5a4634 50%, #1c140e); /* 가는 검은 끈 */
+  box-shadow: 1px 0 2px rgba(0, 0, 0, .35);
+}
+.curtain-sign::before { left: 14%; }
+.curtain-sign::after { right: 14%; }
+@keyframes sign-sway {
+  from { transform: rotate(-.7deg); }
+  to { transform: rotate(.7deg); }
+}
+.sign-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(18px, 2.4vw, 30px) clamp(30px, 4vw, 60px);
+  border-radius: 3px;
+  /* 원목: 가로로 긴 나뭇결 노이즈 + 차분한 회갈색 바탕 + 가장자리를 살짝 어둡게 */
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.32' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.30 0 0 0 0 0.22 0 0 0 0 0.14 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>") center / cover,
+    radial-gradient(ellipse 75% 90% at 50% 45%, rgba(255, 246, 228, .28), rgba(0, 0, 0, 0) 70%),
+    linear-gradient(to bottom, #cbbb9b, #b8a582 60%, #a38f6c);
+  /* 판 두께(아래쪽 옆면) + 부드러운 그림자 + 모서리 깎인 느낌 */
+  box-shadow:
+    0 5px 0 #6e5a41,
+    0 7px 0 #4a3a28,
+    0 22px 30px rgba(0, 0, 0, .45),
+    0 4px 10px rgba(0, 0, 0, .3),
+    inset 0 1px 0 rgba(255, 250, 235, .5),
+    inset 0 -2px 3px rgba(60, 40, 20, .3),
+    inset 0 0 18px rgba(60, 40, 20, .22);
+  /* 안쪽에 얇은 황동 테두리 */
+  outline: 1px solid rgba(150, 118, 64, .75);
+  outline-offset: -9px;
+}
+/* 끈을 고정한 황동 나사 */
+.sign-board::before,
+.sign-board::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f6e3b0, #b08a46 55%, #5c4220);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.sign-board::before { left: 14%; }
+.sign-board::after { right: 14%; margin: 0 -2.5px 0 0; }
+.sign-board h1 { margin: 0; line-height: 0; }
+/* 손글씨 로고: 원래 색 그대로 */
+.sign-logo {
+  display: block;
+  width: clamp(200px, 34vw, 520px);
+  height: auto;
+}
+.curtain-title p { margin: 0; color: #f3e9dc; font-size: clamp(14px, 1.6vw, 20px); }
+.curtain-song { color: #ffd27a; font-style: normal; font-size: clamp(12px, 1.2vw, 15px); }
+.curtain-status {
+  margin-top: 4%;
+  color: #f3e9dc;
+  font-size: clamp(12px, 1.3vw, 16px);
+  animation: curtain-blink 1.9s ease-in-out infinite;
+}
+@keyframes curtain-blink { 50% { opacity: .55; } }
+
+/* ---------- 비밥 곡: 구간 안내 · 카운트 · 끝 ---------- */
+#song-cue {
+  position: absolute;
+  left: 2%;
+  top: 2.5%;
+  z-index: 3;
+  width: min(56%, 640px);
+  padding: 8px 12px 9px;
+  background: rgba(8, 14, 25, .82);
+  border: 1px solid #46556a;
+  color: var(--ui-ink);
+  pointer-events: none;
+}
+.cue-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cue-section {
+  padding: 1px 7px;
+  background: #e9e8dd;
+  color: #101a27;
+  font-size: 13px;
+  letter-spacing: .12em;
+}
+#song-cue[data-section="SOLO"] .cue-section { background: #f2cf3a; }
+#song-cue[data-section="ENDING"] .cue-section { background: #e8604c; color: #fff; }
+.cue-hint { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.cue-bars { color: #aeb7c0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cue-progress { height: 3px; margin-top: 7px; background: #2a3646; }
+.cue-progress i { display: block; height: 100%; width: 0; background: #dec7a4; transition: width .3s linear; }
+
+#cue-count {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  color: #f3e9dc;
+  font-weight: 800;
+  font-size: clamp(60px, 12vw, 170px);
+  text-shadow: 0 6px 24px rgba(0,0,0,.7);
+  opacity: 0;
+  pointer-events: none;
+}
+#cue-count.is-jam { color: #f2cf3a; }
+#cue-count.pop { animation: count-pop .7s ease-out forwards; }
+@keyframes count-pop {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.95); }
+}
+
+#cue-end {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 44px;
+  background: rgba(8, 14, 25, .9);
+  border: 1px solid #dec7a4;
+  text-align: center;
+}
+#cue-end strong { color: #ffd27a; font-size: clamp(28px, 4.5vw, 60px); letter-spacing: .05em; }
+#cue-end span { color: #e9e8dd; font-size: 14px; }
+
+@media (max-width: 760px) {
+  #song-cue { width: 92%; }
+  .cue-hint { font-size: 12px; }
+}
+
+/* ---------- 캐릭터 (구역마다 한 명) ---------- */
+.character {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  user-select: none;
+  touch-action: none;
+  cursor: grab; /* 마우스로 끌어서 위치 옮기기 */
+  /* 밤 장면에 붙어 보이도록 발밑 그림자 */
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45));
+}
+
+/* ---------- 베이스 줄 칸: 무대 그림 바로 아래에 가로로 길게 ---------- */
+.stage-bass {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 14px;
+  background: #111c2b;
+  border: 1px solid #334255;
+  color: var(--ui-ink);
+}
+.stage-bass h2 {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #dec7a4;
+  white-space: nowrap;
+}
+.stage-bass h2 small { display: block; margin-top: 3px; letter-spacing: 0; color: #aeb7c0; font-weight: 400; }
+.stage-bass .bass-pad { height: clamp(84px, 9vw, 120px); margin: 0; }
+.stage-bass .instrument-status { font-size: 12px; min-width: 9em; text-align: right; }
+@media (max-width: 760px) {
+  .stage-bass { grid-template-columns: 1fr; }
+  .stage-bass .instrument-status { text-align: left; }
+}
+
+.character.is-dragging { cursor: grabbing; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)) brightness(1.08); }
+.character-tip {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, 6px);
+  padding: 3px 8px;
+  background: rgba(8, 14, 25, .88);
+  border: 1px solid #dec7a4;
+  color: #f1e9d9;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
 }

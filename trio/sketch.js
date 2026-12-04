@@ -5,10 +5,17 @@ let statusMsg = '';
 let sourceNote = '';
 let currentChord = PROGRESSION[0].name;
 let nextChord = PROGRESSION[1].name;
+let currentChordObj = PROGRESSION[0]; // 베이스 줄 표시용 (비밥 곡의 코드도 담음)
+// 곡 선택: 'swing' = 원래 곡(4마디 진행 무한 반복), 'bebop' = 정해진 비밥 곡 SPACE CHASE
+let song = new URLSearchParams(location.search).get('song') === 'bebop' ? 'bebop' : 'swing';
+let songEnded = false;
+const songButtons = {};
+let curtainEl, curtainStatus;
+let cueEl, cueSection, cueHint, cueBars, cueProgress, cueCount, cueEnd;
 let ui, bpmSlider, bpmLabel, drumBtn, quantBtn;
 let backingOutput;
 let startUi, startButton, startStatus, playPanels;
-let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus;
+let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl;
 const bassLines = [];
 const held = new Map(); // Physical key → sounding notes, scheduled onset and lit panes.
 const chordByCode = Object.fromEntries(CHORD_KEYS.map((key) => [key.code, key]));
@@ -43,6 +50,23 @@ function buildStartUi() {
   startUi = document.createElement('div');
   startUi.className = 'start-ui';
   startUi.innerHTML = '<span>피아노 · 트럼펫 · 베이스</span>';
+  const picker = document.createElement('div');
+  picker.className = 'song-picker';
+  picker.setAttribute('role', 'radiogroup');
+  picker.setAttribute('aria-label', '곡 선택');
+  for (const [id, title, sub] of [
+    ['swing', '스윙', '원래 곡 · 자유 잼'],
+    ['bebop', '비밥', 'SPACE CHASE · 약 2분'],
+  ]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.innerHTML = `<strong>${title}</strong><small>${sub}</small>`;
+    b.addEventListener('click', () => chooseSong(id));
+    songButtons[id] = b;
+    picker.append(b);
+  }
+  startUi.append(picker);
   startButton = document.createElement('button');
   startButton.type = 'button';
   startButton.textContent = '연주 시작';
@@ -52,6 +76,95 @@ function buildStartUi() {
   startStatus.textContent = 'Enter · Space · 그림 클릭';
   startUi.append(startButton, startStatus);
   document.getElementById('play-ui').append(startUi);
+  Characters.init(document.getElementById('stage-shell'));
+  buildCurtain();
+  buildSongCue();
+  chooseSong(song);
+}
+
+function chooseSong(id) {
+  song = id;
+  for (const [key, b] of Object.entries(songButtons)) {
+    b.setAttribute('aria-checked', key === id ? 'true' : 'false');
+    b.classList.toggle('is-picked', key === id);
+  }
+  if (curtainEl) curtainEl.querySelector('.curtain-song').textContent =
+    id === 'bebop' ? '♪ 비밥 · SPACE CHASE' : '♪ 스윙 · 자유 잼';
+  // 새로고침(곡 끝난 뒤 Enter)해도 같은 곡으로 다시 시작하도록 주소에 기록
+  const params = new URLSearchParams(location.search);
+  if (id === 'bebop') params.set('song', 'bebop');
+  else params.delete('song');
+  const query = params.toString();
+  history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+}
+
+// 오프닝 막: 처음엔 붉은 벨벳 커튼이 닫혀 있고 손글씨 로고 간판이 매달려 흔들림.
+// 시작하면 커튼이 위로 걷히면서 간판도 같이 올라가고 도시가 드러남
+function buildCurtain() {
+  curtainEl = document.createElement('div');
+  curtainEl.id = 'curtain';
+  curtainEl.innerHTML = '<div class="curtain-drape left"></div><div class="curtain-drape right"></div>'
+    + '<div class="curtain-title"><div class="curtain-sign"><div class="sign-board">'
+    + '<h1><img class="sign-logo" src="assets/logo.png" alt="스윙착오"></h1></div></div>'
+    + '<p>재즈 연주, 해보실래요?</p><em class="curtain-song"></em>'
+    + '<span class="curtain-status">▶ 클릭하거나 Enter를 눌러 무대 열기</span></div>';
+  curtainStatus = curtainEl.querySelector('.curtain-status');
+  curtainEl.addEventListener('click', startShow);
+  document.getElementById('stage-shell').append(curtainEl);
+}
+
+function openCurtain() {
+  curtainEl.classList.add('is-open');
+  // 다 열리면 클릭을 막지 않도록 숨김
+  setTimeout(() => { curtainEl.hidden = true; }, 2500);
+}
+
+// 비밥 곡: 무대 위에 지금 구간 · 할 일 · 진행 막대, 카운트 인(3·2·1·JAM!), 끝(THE END)
+function buildSongCue() {
+  const shell = document.getElementById('stage-shell');
+  cueEl = document.createElement('div');
+  cueEl.id = 'song-cue';
+  cueEl.hidden = true;
+  cueEl.innerHTML = '<div class="cue-row"><b class="cue-section"></b><span class="cue-hint"></span>'
+    + '<span class="cue-bars"></span></div><div class="cue-progress"><i></i></div>';
+  cueSection = cueEl.querySelector('.cue-section');
+  cueHint = cueEl.querySelector('.cue-hint');
+  cueBars = cueEl.querySelector('.cue-bars');
+  cueProgress = cueEl.querySelector('.cue-progress i');
+  cueCount = document.createElement('div');
+  cueCount.id = 'cue-count';
+  cueEnd = document.createElement('div');
+  cueEnd.id = 'cue-end';
+  cueEnd.hidden = true;
+  cueEnd.innerHTML = '<strong>T H E &nbsp; E N D</strong><span>한 곡 끝! — Enter를 누르면 다시 시작</span>';
+  shell.append(cueEl, cueCount, cueEnd);
+}
+
+function showSection(section, bar, total) {
+  cueEl.hidden = false;
+  cueEl.dataset.section = section;
+  cueSection.textContent = section;
+  cueHint.textContent = SECTION_HINT[section] || '';
+  cueBars.textContent = `${bar + 1} / ${total}마디`;
+  cueProgress.style.width = `${((bar + 1) / total) * 100}%`;
+}
+
+function showCount(word) {
+  cueCount.textContent = word;
+  cueCount.classList.toggle('is-jam', word === 'JAM!');
+  cueCount.classList.remove('pop');
+  void cueCount.offsetWidth; // 애니메이션을 처음부터 다시
+  cueCount.classList.add('pop');
+}
+
+function endSong() {
+  songEnded = true;
+  Band.ended = true; // 이후 입력은 소리 안 냄
+  if (Trumpet.playing) Trumpet.stop();
+  [...held.keys()].forEach(release);
+  Tone.Transport.pause('+3'); // 마지막 화음이 다 울리고 나서 멈춤
+  cueEl.hidden = true;
+  cueEnd.hidden = false;
 }
 
 function buildControls() {
@@ -73,6 +186,12 @@ function buildControls() {
   });
   drumBtn = createButton(demoMode ? '반주 멈춤' : '반주 시작').parent(ui);
   drumBtn.mousePressed(toggleBacking);
+  // 캐릭터는 마우스로 끌어서 옮길 수 있음. 이 버튼은 처음 위치로 되돌림
+  const resetBtn = createButton('캐릭터 위치 초기화').parent(ui);
+  resetBtn.mousePressed(() => {
+    Characters.resetPositions();
+    resetBtn.elt.blur();
+  });
 }
 
 function buildInstrumentPanels() {
@@ -101,9 +220,16 @@ function buildInstrumentPanels() {
   cameraPanel.append(cameraView, cameraStatus);
   playPanels.append(cameraPanel);
 
+  // 아래 패널에는 안내만 남기고, 줄 칸은 무대 그림 바로 아래에 길게 둠 (무대를 보면서 연주)
   const bassPanel = document.createElement('section');
   bassPanel.className = 'instrument-panel bass-panel';
-  bassPanel.innerHTML = '<h2>BASS</h2><p>줄을 가로질러 긋거나 탭</p>';
+  bassPanel.innerHTML = '<h2>BASS</h2><p>줄 칸은 무대 바로 아래에 있어요</p>'
+    + '<span class="instrument-status">커서로 줄을 위아래로 긋거나 탭하면 소리가 나요</span>';
+  playPanels.append(bassPanel);
+  stageBassEl = document.createElement('section');
+  stageBassEl.className = 'stage-bass';
+  stageBassEl.hidden = true;
+  stageBassEl.innerHTML = '<h2>BASS <small>줄을 긋거나 탭</small></h2>';
   bassPadEl = document.createElement('div');
   bassPadEl.className = 'bass-pad';
   bassPadEl.setAttribute('aria-label', '베이스 네 줄');
@@ -126,8 +252,9 @@ function buildInstrumentPanels() {
   bassStatus = document.createElement('output');
   bassStatus.className = 'instrument-status';
   bassStatus.textContent = '현재 코드 ' + currentChord;
-  bassPanel.append(bassPadEl, bassStatus);
-  playPanels.append(bassPanel);
+  stageBassEl.append(bassPadEl, bassStatus);
+  // 무대 그림 바로 아래 (다른 조작 칸보다 위)
+  document.getElementById('play-ui').prepend(stageBassEl);
 }
 
 function syncBassRect() {
@@ -150,8 +277,7 @@ function updateInstrumentUi() {
       ? `연주 중 · ${Trumpet.cur.note}`
       : Hand.status || (demoMode ? '데모 연주 중' : '두 손을 보여주세요');
   }
-  const chord = PROGRESSION.find((item) => item.name === currentChord) || PROGRESSION[0];
-  const notes = BassPad.notesFor(chord);
+  const notes = BassPad.notesFor(currentChordObj);
   for (let k = 0; k < bassLines.length; k++) {
     const { line, label } = bassLines[k];
     label.textContent = `${Tone.Frequency(notes[k], 'midi').toNote()} · ${BASS_DEGREE[k]}`;
@@ -166,25 +292,43 @@ async function startShow() {
   scene = 'loading';
   statusMsg = '악기 소리 불러오는 중…';
   startStatus.textContent = statusMsg;
+  curtainStatus.textContent = statusMsg;
   startButton.disabled = true;
+  for (const b of Object.values(songButtons)) b.disabled = true;
   await Tone.start();
   const audio = setupAudio();
   backingOutput = audio.bandOut;
-  Band.accompanimentEnabled = demoMode;
-  backingOutput.gain.value = demoMode ? 1 : 0;
-  const band = makeBand(audio.bandOut, {
+  const bebop = song === 'bebop';
+  // 원래 곡: 반주 없이 시작 (Space로 켜고 끔). 비밥 곡: 정해진 곡이라 밴드가 처음부터 연주
+  Band.accompanimentEnabled = bebop || demoMode;
+  backingOutput.gain.value = Band.accompanimentEnabled ? 1 : 0;
+  const callbacks = {
     beat(_beat, chord, next) {
+      currentChordObj = chord;
       currentChord = chord.name;
       nextChord = next.name;
     },
     fill() {},
-  });
+    section: showSection,
+    count: showCount,
+    end: endSong,
+  };
+  const band = bebop ? makeBebopBand(audio.bandOut, callbacks) : makeBand(audio.bandOut, callbacks);
+  const bpm = Math.round(Tone.Transport.bpm.value);
+  bpmSlider.value(bpm);
+  bpmLabel.html(bpm);
+  if (bebop) drumBtn.style('display', 'none'); // 정해진 곡은 반주를 끌 수 없음
 
-  Trumpet.onNote = () => updateInstrumentUi();
+  Trumpet.onNote = (_note, time, _level, legato) => {
+    updateInstrumentUi();
+    // 새로 불기 시작할 때만 강세 동작 (부는 중에 음만 바뀌면 연주 동작 계속)
+    if (!legato) Tone.Draw.schedule(() => Characters.accent('trumpet'), time);
+  };
   Trumpet.onEnd = () => updateInstrumentUi();
   BassPad.onPluck = (midi, time) => {
     Tone.Draw.schedule(() => {
       bassStatus.textContent = `베이스 ${Tone.Frequency(midi, 'midi').toNote()}`;
+      Characters.accent('bass');
     }, time);
   };
   BassPad.load(audio.bus);
@@ -202,11 +346,14 @@ async function startShow() {
   else Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
   band.start(0);
-  Tone.Transport.start('+0.1');
+  // 비밥 곡은 커튼이 거의 다 걷힌 뒤에 3·2·1 카운트가 시작되도록 조금 늦게 출발
+  Tone.Transport.start(bebop ? '+2.0' : '+0.1');
   scene = 'play';
+  openCurtain();
   startUi.hidden = true;
   ui.style('display', 'flex');
   playPanels.hidden = false;
+  stageBassEl.hidden = false;
   if (sourceNote) {
     const notice = document.createElement('p');
     notice.className = 'source-note';
@@ -250,7 +397,7 @@ function autoPlay() {
 }
 
 function press(code, strong) {
-  if (scene !== 'play' || held.has(code)) return;
+  if (scene !== 'play' || held.has(code) || songEnded) return;
   const chordKey = chordByCode[code];
   const melodyKey = melodyByCode[code];
   if (!chordKey && !melodyKey) return;
@@ -263,6 +410,7 @@ function press(code, strong) {
   const lights = CityStage.lightWindows(code, notes.length, time);
   held.set(code, { notes, time, lights });
   Tone.Draw.schedule(() => {
+    Characters.accent('piano');
     pianoStatus.textContent = chordKey
       ? `${chord.name} · ${chordKey.register} · ${notes.join(' · ')}`
       : `${melodyKey.note}${strong ? ' · 강세' : ''}`;
@@ -281,6 +429,7 @@ function release(code) {
 }
 
 function toggleBacking() {
+  if (song === 'bebop') return;
   Band.accompanimentEnabled = !Band.accompanimentEnabled;
   backingOutput.gain.rampTo(Band.accompanimentEnabled ? 1 : 0, 0.05);
   drumBtn.html(Band.accompanimentEnabled ? '반주 멈춤' : '반주 시작');
@@ -295,6 +444,10 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (scene !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (songEnded && event.code === 'Enter') {
+    location.reload(); // 같은 곡 처음부터 다시
+    return;
+  }
   if (event.code === 'Space') {
     event.preventDefault();
     if (!event.repeat) toggleBacking();
@@ -308,7 +461,7 @@ window.addEventListener('keyup', (event) => release(event.code));
 window.addEventListener('blur', () => [...held.keys()].forEach(release));
 
 window.addEventListener('pointermove', (event) => {
-  if (scene !== 'play') return;
+  if (scene !== 'play' || Characters.dragging) return; // 캐릭터를 끄는 중엔 베이스 줄을 안 튕김
   syncBassRect();
   const events = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
   for (const point of events.length ? events : [event]) {
@@ -316,6 +469,7 @@ window.addEventListener('pointermove', (event) => {
   }
 });
 
-function mousePressed() {
-  if (scene === 'opening') startShow();
+// 무대(그림)를 클릭해도 시작. 곡 선택 버튼을 누를 때는 시작하지 않음
+function mousePressed(event) {
+  if (scene === 'opening' && event && event.target && event.target.tagName === 'CANVAS') startShow();
 }
