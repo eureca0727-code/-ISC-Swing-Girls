@@ -15,8 +15,9 @@ let cueEl, cueSection, cueHint, cueBars, cueProgress, cueCount, cueEnd;
 let ui, bpmSlider, bpmLabel, drumBtn, quantBtn;
 let backingOutput;
 let startUi, startButton, startStatus, playPanels;
-let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl;
+let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
+const bassWheelCells = [];
 const held = new Map(); // Physical key → sounding notes, scheduled onset and lit panes.
 const chordByCode = Object.fromEntries(CHORD_KEYS.map((key) => [key.code, key]));
 const melodyByCode = Object.fromEntries(MELODY_KEYS.map((key) => [key.code, key]));
@@ -231,7 +232,8 @@ function buildInstrumentPanels() {
   stageBassEl = document.createElement('section');
   stageBassEl.className = 'stage-bass';
   stageBassEl.hidden = true;
-  stageBassEl.innerHTML = '<h2>BASS <small>줄을 긋거나 탭</small></h2>';
+  stageBassEl.innerHTML = '<h2>BASS <small>트랙패드: 줄 긋기</small>'
+    + '<small>마우스: 무대 클릭 = 소리 · 휠 = 음 바꾸기</small></h2>';
   bassPadEl = document.createElement('div');
   bassPadEl.className = 'bass-pad';
   bassPadEl.setAttribute('aria-label', '베이스 네 줄');
@@ -254,9 +256,64 @@ function buildInstrumentPanels() {
   bassStatus = document.createElement('output');
   bassStatus.className = 'instrument-status';
   bassStatus.textContent = '현재 코드 ' + currentChord;
-  stageBassEl.append(bassPadEl, bassStatus);
+  // 마우스 휠로 고른 음 표시: 8칸 (R 3 5 7 + 한 옥타브 위), 고른 칸이 밝게
+  bassWheelEl = document.createElement('div');
+  bassWheelEl.className = 'bass-wheel';
+  bassWheelEl.setAttribute('aria-label', '마우스 휠로 고른 베이스 음');
+  for (let k = 0; k < BASS_WHEEL_LABEL.length; k++) {
+    const cell = document.createElement('span');
+    bassWheelEl.append(cell);
+    bassWheelCells.push(cell);
+  }
+  const side = document.createElement('div');
+  side.className = 'bass-side';
+  side.append(bassStatus, bassWheelEl);
+  stageBassEl.append(bassPadEl, side);
   // 무대 그림 바로 아래 (다른 조작 칸보다 위)
   document.getElementById('play-ui').prepend(stageBassEl);
+  setupBassMouse();
+}
+
+// 마우스 베이스: 무대 클릭 = 지금 고른 음, 휠 = 고른 음 바꾸기 (무대와 베이스 줄 칸 위에서)
+function setupBassMouse() {
+  const stage = document.getElementById('stage-shell');
+  let acc = 0;
+  const onWheel = (event) => {
+    if (scene !== 'play') return;
+    event.preventDefault(); // 휠로 페이지가 스크롤되지 않게
+    const d = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
+    if (Math.abs(d) >= 50) {
+      // 마우스 휠: 한 칸 = 한 음
+      BassPad.wheel(d < 0 ? 1 : -1); // 위로 굴리면 높은 음
+      acc = 0;
+    } else {
+      // 트랙패드 두 손가락 스크롤은 잘게 들어옴 → 모아서 60마다 한 음
+      acc += d;
+      if (Math.abs(acc) >= 60) {
+        BassPad.wheel(acc < 0 ? 1 : -1);
+        acc = 0;
+      }
+    }
+    updateBassWheelUi();
+  };
+  stage.addEventListener('wheel', onWheel, { passive: false });
+  stageBassEl.addEventListener('wheel', onWheel, { passive: false });
+  stage.addEventListener('pointerdown', (event) => {
+    if (scene !== 'play' || event.button !== 0 || event.pointerType !== 'mouse') return;
+    if (event.target.closest('.character, #curtain')) return; // 캐릭터를 잡는 건 옮기기
+    BassPad.pluckSelected(0.85);
+  });
+}
+
+function updateBassWheelUi() {
+  if (!bassWheelEl) return;
+  const notes = BassPad.wheelNotesFor(currentChordObj);
+  const flash = performance.now() - BassPad.selHit < 220;
+  bassWheelCells.forEach((cell, k) => {
+    cell.textContent = `${BASS_WHEEL_LABEL[k]} ${Tone.Frequency(notes[k], 'midi').toNote()}`;
+    cell.classList.toggle('is-selected', BassPad.sel === k);
+    cell.classList.toggle('is-hit', BassPad.sel === k && flash);
+  });
 }
 
 function syncBassRect() {
@@ -284,6 +341,7 @@ function updateInstrumentUi() {
     line.classList.toggle('is-plucked', performance.now() - BassPad.hit[k] < 360);
   }
   bassStatus.textContent = `현재 코드 ${currentChord} → ${nextChord}`;
+  updateBassWheelUi();
 }
 
 async function startShow() {

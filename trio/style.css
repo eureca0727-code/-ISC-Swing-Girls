@@ -514,3 +514,21 @@ body {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ---------- 마우스 베이스: 휠로 고른 음 8칸 ---------- */
+.bass-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.bass-wheel { display: grid; grid-template-columns: repeat(4, auto); gap: 3px; }
+.bass-wheel span {
+  padding: 2px 6px;
+  border: 1px solid #334255;
+  color: #8d98a4;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
+}
+.bass-wheel span.is-selected { border-color: #dec7a4; background: #283546; color: #f1e9d9; font-weight: 700; }
+.bass-wheel span.is-hit { background: #e8604c; border-color: #e8604c; color: #fff; }
+@media (max-width: 760px) {
+  .bass-side { align-items: flex-start; }
+}
