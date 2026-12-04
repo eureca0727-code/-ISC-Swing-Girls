@@ -122,3 +122,29 @@ const WINDOW_ATLAS = Object.freeze({
     [1375, 264, 14, 18], [1020, 407, 12, 10],
   ],
 });
+
+// ---------- 피아노 캐릭터가 뛰어다니는 건물들 ----------
+// 좌표는 위 창문과 같은 그림 좌표 (1536 × 1024)
+//   roof  = 캐릭터가 서는 옥상 자리 (발끝 가운데)
+//   scale = 캐릭터 크기 배율. 화면 위쪽(멀리 있는) 건물일수록 작게 → 2.5D 원근감
+//   area  = [왼, 위, 오른, 아래] 이 안에 가운데가 있는 창문 = 이 건물 창문 (캐릭터가 도착하면 불이 켜짐)
+const CITY_BUILDINGS = Object.freeze([
+  { name: '앞쪽 곡선 건물',   roof: [240, 650],  scale: 0.85, area: [0, 580, 420, 940] },
+  { name: '가운데 모퉁이 건물', roof: [760, 338],  scale: 0.72, area: [540, 360, 940, 690] },
+  { name: '왼쪽 상가',        roof: [497, 338],  scale: 0.62, area: [440, 330, 540, 600] },
+  { name: '왼쪽 낮은 건물',    roof: [400, 398],  scale: 0.62, area: [340, 395, 440, 520] },
+  { name: '오른쪽 상가',      roof: [1150, 302], scale: 0.58, area: [1080, 290, 1250, 440] },
+  { name: '오른쪽 가운데 건물', roof: [1003, 266], scale: 0.52, area: [940, 260, 1080, 440] },
+  { name: '오른쪽 둥근 빌딩',  roof: [1195, 108], scale: 0.48, area: [1250, 90, 1536, 420] }, // 맨 꼭대기는 화면 밖으로 잘려서 왼쪽 낮은 날개 지붕에 섬
+  { name: '가운데 높은 빌딩',  roof: [495, 120],  scale: 0.44, area: [440, 110, 560, 320] },
+  { name: '왼쪽 높은 빌딩',    roof: [330, 103],  scale: 0.44, area: [295, 100, 380, 290] },
+  { name: '왼쪽 끝 빌딩',      roof: [85, 122],   scale: 0.45, area: [0, 0, 195, 250] },
+].map((b) => {
+  // 같은 창문이 두 키에 들어 있을 수 있어서 한 번만
+  const unique = [...new Map(Object.values(WINDOW_ATLAS).flat().map((p) => [p.join(','), p])).values()];
+  const panes = unique.filter(([x, y, w, h]) => {
+    const cx = x + w / 2, cy = y + h / 2;
+    return cx >= b.area[0] && cx < b.area[2] && cy >= b.area[1] && cy < b.area[3];
+  });
+  return Object.freeze({ ...b, panes });
+}));

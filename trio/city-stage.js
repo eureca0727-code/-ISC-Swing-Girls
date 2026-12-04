@@ -30,6 +30,14 @@ const CityStage = {
     return strike;
   },
 
+  // 피아노 캐릭터가 도착한 건물의 창문을 모두 켬 (CITY_BUILDINGS 번호)
+  lightBuilding(index, onset) {
+    const strike = { panes: CITY_BUILDINGS[index].panes, onset, released: Infinity };
+    this.strikes.add(strike);
+    this.requestFrame();
+    return strike;
+  },
+
   releaseWindows(strike, time) {
     strike.released = time;
     this.requestFrame();

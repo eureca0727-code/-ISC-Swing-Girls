@@ -1,6 +1,8 @@
 // 무대 위 캐릭터 3명: 구역마다 한 명씩 (빌딩 = 피아노, 도로 = 베이스, 숲 = 트럼펫)
 //   피아노·베이스: 평소엔 가만히 서 있다가, 친 순간 강세 동작을 한 번 재생
 //   트럼펫: 부는 동안에만 연주 동작을 반복하고(새로 불 때 강세), 안 불 때는 멈춰 있음
+//   피아노: 건반을 누를 때마다 다른 건물 옥상으로 폴짝 뛰어감 (CITY_BUILDINGS, window-atlas.js)
+//           도착한 건물에 불이 켜지고, 멀리 있는(화면 위쪽) 건물일수록 작아짐
 // 위치는 무대 좌표(1500 × 1000)로 적음. x, y = 발끝 가운데, size = 그림 한 변 크기
 
 const CHARACTER_SPECS = {
@@ -12,6 +14,12 @@ const CHARACTER_SPECS = {
 const CHARACTER_FEET = 0.89;      // 그림 안에서 발끝이 있는 높이 (위에서부터 비율)
 const CHARACTER_IDLE_PER_BEAT = 4; // 평소 동작: 한 박에 4장
 const CHARACTER_ACCENT_MS = 42;    // 강세 동작: 한 장에 42ms (초당 24장)
+// 피아노 캐릭터 점프 (만화처럼 과장): 웅크림 → 쭉 늘어나며 날아감(가끔 한 바퀴) → 찌부러지며 착지 → 띠용 튕김
+const HOP_CROUCH_MS = 130; // 뛰기 전에 납작하게 웅크리는 시간
+const HOP_AIR_MS = 520;    // 공중에 떠 있는 시간
+const HOP_LAND_MS = 420;   // 착지 후 젤리처럼 출렁이는 시간
+const CHARACTER_HOP_S = (HOP_CROUCH_MS + HOP_AIR_MS) / 1000; // 건반 → 착지까지(초). 착지하는 순간 그 건물에 불이 켜짐
+const CITY_TO_SCENE = 1500 / 1536; // 그림 좌표(1536 × 1024) → 무대 좌표(1500 × 1000)
 
 const CHARACTER_POS_KEY = 'swing-character-positions';
 const CHARACTER_LABEL = { piano: '피아노', bass: '베이스', trumpet: '트럼펫' };
@@ -42,7 +50,8 @@ const Characters = {
       const accent = load(`${name}_accent`, spec.accent);
       el.src = idle[0];
       parent.append(el);
-      const c = { spec, el, idle, accent, accentAt: -1e9, shown: idle[0] };
+      spec.scale = 1; // 크기 배율 (피아노가 먼 건물에 가면 작아짐)
+      const c = { spec, el, idle, accent, accentAt: -1e9, shown: idle[0], home: { x: spec.x, y: spec.y }, building: -1, hop: null };
       this.list[name] = c;
       this.place(c);
       el.addEventListener('pointerdown', (e) => this.startDrag(name, e));
@@ -60,7 +69,8 @@ const Characters = {
 
   // 발끝 위치(spec.x, spec.y)에 맞춰 그림을 놓음
   place(c) {
-    const { x, y, size } = c.spec;
+    const { x, y } = c.spec;
+    const size = c.spec.size * c.spec.scale;
     c.el.style.left = `${((x - size / 2) / CityStage.width) * 100}%`;
     c.el.style.top = `${((y - size * CHARACTER_FEET) / CityStage.height) * 100}%`;
     c.el.style.width = `${(size / CityStage.width) * 100}%`;
@@ -82,6 +92,7 @@ const Characters = {
     e.stopPropagation();
     c.el.setPointerCapture(e.pointerId);
     const p = this.toScene(e.clientX, e.clientY);
+    this.stopHop(c); // 뛰는 중에 잡으면 그 자리에서 멈춤
     const grab = { dx: c.spec.x - p.x, dy: c.spec.y - p.y };
     this.dragging = name;
     c.el.classList.add('is-dragging');
@@ -97,6 +108,8 @@ const Characters = {
       c.el.removeEventListener('pointerup', up);
       c.el.removeEventListener('pointercancel', up);
       c.el.classList.remove('is-dragging');
+      c.home = { x: c.spec.x, y: c.spec.y };
+      c.building = -1;
       this.dragging = null;
       this.save();
       setTimeout(() => { if (!this.dragging) this.tip.hidden = true; }, 1500);
@@ -118,7 +131,7 @@ const Characters = {
 
   save() {
     const out = {};
-    for (const [name, c] of Object.entries(this.list)) out[name] = { x: c.spec.x, y: c.spec.y };
+    for (const [name, c] of Object.entries(this.list)) out[name] = { ...c.home }; // 건물 옥상 자리는 저장 안 함
     try { localStorage.setItem(CHARACTER_POS_KEY, JSON.stringify(out)); } catch (e) { /* 저장 안 돼도 이번 화면에선 그대로 */ }
     console.log('캐릭터 위치', JSON.stringify(out));
   },
@@ -129,6 +142,10 @@ const Characters = {
     for (const [name, c] of Object.entries(this.list)) {
       c.spec.x = CHARACTER_SPECS[name].x;
       c.spec.y = CHARACTER_SPECS[name].y;
+      c.spec.scale = 1;
+      c.home = { x: c.spec.x, y: c.spec.y };
+      c.building = -1;
+      this.stopHop(c);
       this.place(c);
     }
   },
@@ -143,8 +160,106 @@ const Characters = {
     c.accentAt = now;
   },
 
+  // 피아노 캐릭터가 다음에 갈 건물을 정함 (지금 있는/가는 건물 말고 아무 데나). 건물 번호를 돌려줌
+  pickBuilding(name = 'piano') {
+    const c = this.list[name];
+    let i = Math.floor(Math.random() * (CITY_BUILDINGS.length - 1));
+    if (c && i >= c.building && c.building >= 0) i++;
+    if (c) c.building = i;
+    return i;
+  },
+
+  // 정해 둔 건물 옥상으로 포물선을 그리며 뛰어감. 뛰는 도중이면 지금 있는 곳에서 바로 다시 뜀
+  hopTo(name, index) {
+    const c = this.list[name];
+    const b = CITY_BUILDINGS[index];
+    if (!c || !b || this.dragging === name) return;
+    const from = { x: c.spec.x, y: c.spec.y, scale: c.spec.scale };
+    const to = { x: b.roof[0] * CITY_TO_SCENE, y: b.roof[1] * CITY_TO_SCENE, scale: b.scale };
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const now = performance.now();
+    // 이미 공중에 있으면 웅크리지 않고 바로 다시 뜀
+    const airborne = c.hop && now - c.hop.start >= c.hop.crouch && now - c.hop.start < c.hop.crouch + HOP_AIR_MS;
+    c.hop = {
+      from, to, start: now,
+      crouch: airborne ? 0 : HOP_CROUCH_MS,
+      // 멀리 뛸수록 높이 붕. 단, 꼭대기에서 화면 위로 나가지 않게 제한
+      arc: Math.max(50, Math.min(90 + dist * 0.3, 280, (from.y + to.y) / 2 - 150)),
+      dir: to.x >= from.x ? 1 : -1,           // 뛰는 방향으로 몸을 기울임
+      spin: dist > 300 && Math.random() < 0.4, // 멀리 뛸 때 가끔 공중에서 한 바퀴
+      landed: false,
+    };
+  },
+
+  stopHop(c) {
+    c.hop = null;
+    c.el.style.transform = '';
+  },
+
+  // 착지할 때 발밑에 퍼지는 먼지 구름
+  dust(c) {
+    const d = document.createElement('div');
+    d.className = 'hop-dust';
+    const w = c.spec.size * c.spec.scale * 0.7;
+    d.style.left = `${((c.spec.x - w / 2) / CityStage.width) * 100}%`;
+    d.style.top = `${((c.spec.y - w * 0.12) / CityStage.height) * 100}%`;
+    d.style.width = `${(w / CityStage.width) * 100}%`;
+    this.parent.append(d);
+    setTimeout(() => d.remove(), 600);
+  },
+
+  // 점프 한 프레임: 위치·크기 + 늘어남/찌부러짐/기울기(transform)
+  stepHop(c, now) {
+    const h = c.hop;
+    const e = now - h.start;
+    let sx = 1, sy = 1, rot = 0, origin = '50% 89%'; // 기본: 발끝 기준으로 찌부러짐
+    if (e < h.crouch) {
+      // 1) 웅크림: 옆으로 퍼지고 납작해짐
+      const k = Math.sin((e / h.crouch) * Math.PI / 2);
+      sx = 1 + 0.25 * k;
+      sy = 1 - 0.3 * k;
+      rot = -h.dir * 6 * k; // 뒤로 살짝 젖힘 (반동)
+    } else if (e < h.crouch + HOP_AIR_MS) {
+      // 2) 공중: 포물선. 뜰 때·내려올 때 세로로 쭉 늘어나고, 꼭대기에선 원래 모양
+      const p = (e - h.crouch) / HOP_AIR_MS;
+      c.spec.x = h.from.x + (h.to.x - h.from.x) * p;
+      c.spec.y = h.from.y + (h.to.y - h.from.y) * p - h.arc * 4 * p * (1 - p);
+      c.spec.scale = h.from.scale + (h.to.scale - h.from.scale) * p;
+      const st = Math.abs(1 - 2 * p);
+      sx = 1 - 0.18 * st;
+      sy = 1 + 0.3 * st;
+      origin = '50% 55%'; // 공중에선 몸 가운데를 기준으로 돎
+      rot = h.dir * 16 * Math.sin(Math.PI * p);
+      if (h.spin) rot += h.dir * 360 * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p));
+    } else {
+      // 3) 착지: 확 찌부러졌다가 띠용띠용 줄어드는 출렁임
+      if (!h.landed) {
+        h.landed = true;
+        c.spec.x = h.to.x;
+        c.spec.y = h.to.y;
+        c.spec.scale = h.to.scale;
+        this.dust(c);
+      }
+      const q = (e - h.crouch - HOP_AIR_MS) / HOP_LAND_MS;
+      if (q >= 1) {
+        this.place(c);
+        this.stopHop(c);
+        return;
+      }
+      const a = 0.35 * Math.exp(-4 * q) * Math.cos(3 * Math.PI * q);
+      sx = 1 + a * 0.8;
+      sy = 1 - a;
+    }
+    this.place(c);
+    c.el.style.transformOrigin = origin;
+    c.el.style.transform = `rotate(${rot.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  },
+
   tick() {
     const now = performance.now();
+    for (const c of Object.values(this.list)) {
+      if (c.hop) this.stepHop(c, now);
+    }
     const running = typeof Tone !== 'undefined' && Tone.Transport.state === 'started' && !Band.ended;
     const beat = running ? Tone.Transport.ticks / Tone.Transport.PPQ : 0;
     for (const [name, c] of Object.entries(this.list)) {

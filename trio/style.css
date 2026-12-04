@@ -500,6 +500,26 @@ body {
   .stage-bass .instrument-status { text-align: left; }
 }
 
+/* 피아노 캐릭터 착지 먼지 구름 */
+.hop-dust {
+  position: absolute;
+  z-index: 1;
+  aspect-ratio: 3 / 1;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 18% 60%, rgba(235, 225, 205, .85) 0 18%, transparent 19%),
+    radial-gradient(circle at 82% 60%, rgba(235, 225, 205, .85) 0 18%, transparent 19%),
+    radial-gradient(circle at 50% 45%, rgba(235, 225, 205, .7) 0 22%, transparent 23%),
+    radial-gradient(circle at 32% 75%, rgba(235, 225, 205, .6) 0 14%, transparent 15%),
+    radial-gradient(circle at 68% 75%, rgba(235, 225, 205, .6) 0 14%, transparent 15%);
+  animation: hop-dust .55s ease-out forwards;
+}
+@keyframes hop-dust {
+  from { transform: scale(.35, .5); opacity: 1; }
+  to   { transform: scale(1.5, 1.1) translateY(-12%); opacity: 0; }
+}
+
 .character.is-dragging { cursor: grabbing; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)) brightness(1.08); }
 .character-tip {
   position: absolute;
