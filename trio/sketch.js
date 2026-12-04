@@ -212,7 +212,7 @@ function buildInstrumentPanels() {
 
   const cameraPanel = document.createElement('section');
   cameraPanel.className = 'instrument-panel camera-panel';
-  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>주먹 하나는 입에 · 두 손의 거리 = 음 높이 · 편 손 = 크기</p>';
+  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>주먹 하나는 입에 · 두 손의 거리 = 음 높이 · 뻗은 손을 쥐면 소리 (꽉 쥘수록 크게)</p>';
   // 카메라 영상 + 손 트래킹(마디·노드)을 그리는 칸
   cameraView = document.createElement('div');
   cameraView.className = 'camera-preview';
@@ -464,9 +464,12 @@ function press(code, strong) {
   const velocity = (strong ? 0.95 : 0.5) + (melodyKey ? 0.05 : 0);
   Piano.attack(notes, velocity, time);
   Band.registerPress(time);
-  const lights = CityStage.lightWindows(code, notes.length, time);
+  // 피아노 캐릭터가 아무 건물로 뛰어가고, 도착하는 순간 그 건물 창문에 불이 켜짐 (키를 떼면 서서히 꺼짐)
+  const building = Characters.pickBuilding('piano');
+  const lights = CityStage.lightBuilding(building, time + CHARACTER_HOP_S);
   held.set(code, { notes, time, lights });
   Tone.Draw.schedule(() => {
+    Characters.hopTo('piano', building);
     Characters.accent('piano');
     pianoStatus.textContent = chordKey
       ? `${chord.name} · ${chordKey.register} · ${notes.join(' · ')}`

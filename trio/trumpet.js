@@ -1,7 +1,8 @@
 // 트럼펫: 웹캠으로 두 손을 인식해서 연주 (ml5.js handPose)
 //   자세: 한 주먹은 입에 대고(마우스피스), 다른 손을 앞으로 뻗었다 당겼다 함
 //   두 주먹 사이 거리 = 음 높이 (붙이면 가장 낮게, 벌릴수록 높게 · C 펜타토닉 10음)
-//   한 손을 편 정도   = 소리 크기 (더 많이 편 손 기준. 입에 댄 주먹은 쥔 채로 두면 됨)
+//   손을 쥐면 소리 = 입에 댄 주먹은 쥔 채로, 앞으로 뻗은 손을 쥐면 불고 펴면 멈춤
+//                    (두 손 중 덜 쥔 손 기준 → 두 손이 다 쥐어져야 소리. 꽉 쥘수록 크게)
 //   두 손이 다 보여야 소리가 남
 //   음이 바뀌는 순간은 박자 보정 적용
 
@@ -12,8 +13,8 @@ const TRUMPET_SCALE = ["D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5", "C6
 // → 조금만 움직여도 음이 바뀌도록 범위를 좁게 잡음 (한 음 ≈ 손바닥 길이 0.3개)
 const DIST_NEAR = 2.0;  // 이보다 가까우면 가장 낮은 음 (두 주먹을 붙이면 약 1~1.5)
 const DIST_FAR = 5.0;   // 이보다 멀면 가장 높은 음 (A5·C6 칸을 더한 만큼 늘림 → 기존 음 위치는 그대로)
-const LEVEL_ON = 0.12;  // 이만큼 펴면 소리 시작
-const LEVEL_OFF = 0.05; // 이보다 쥐면 소리 멈춤
+const LEVEL_ON = 0.2;   // 이만큼 쥐면 소리 시작
+const LEVEL_OFF = 0.1;  // 이보다 펴면 소리 멈춤
 
 // 손 관절 21개(노드)를 잇는 뼈대(마디). 0 = 손목, 4·8·12·16·20 = 손가락 끝
 const HAND_LINKS = [
@@ -36,7 +37,7 @@ const Hand = {
   hands: [],       // 보이는 손 (화면 왼쪽 손부터). 각 { kp, palm, openness, level }
   two: false,      // 두 손이 다 보이나
   dist: 0,         // 두 주먹 사이 거리 (손바닥 길이 몇 개만큼인지)
-  level: 0,        // 더 많이 편 손의 편 정도 (0 = 꽉 쥠, 1 = 활짝)
+  level: 0,        // 덜 쥔 손의 쥔 정도 (0 = 폄, 1 = 꽉 쥠) = 소리 크기
   lost: 0,
   onUpdate: null,
 
@@ -118,7 +119,7 @@ const Hand = {
         palm: { x: c.x / vw, y: c.y / vh },
         palmLen,
         openness,
-        level: Math.min(1, Math.max(0, (openness - 1.15) / 0.6)),
+        level: Math.min(1, Math.max(0, (1.6 - openness) / 0.45)), // 쥔 정도: 1.6 이상 펴면 0, 1.15 이하로 쥐면 1
       };
     });
     next.sort((a, b) => a.palm.x - b.palm.x); // 화면 왼쪽 손이 먼저
@@ -138,8 +139,8 @@ const Hand = {
       // 픽셀 거리 ÷ 두 손의 손바닥 길이 평균
       const px = Math.hypot((a.palm.x - b.palm.x) * vw, (a.palm.y - b.palm.y) * vh);
       this.dist = px / ((a.palmLen + b.palmLen) / 2);
-      // 소리 크기 = 더 많이 편 손 (입에 댄 주먹은 쥔 채로)
-      this.level = Math.max(a.level, b.level);
+      // 소리 크기 = 덜 쥔 손 (입에 댄 주먹은 늘 쥐어져 있으니, 뻗은 손을 쥐었다 폈다 하면 됨)
+      this.level = Math.min(a.level, b.level);
     }
     if (this.onUpdate) this.onUpdate(this);
   },
