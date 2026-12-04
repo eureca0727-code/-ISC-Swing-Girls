@@ -117,12 +117,12 @@ function makeBebopBand(bandOut, on) {
   lowBrass.volume.value = -17;
 
   // ---- 타악기 ----
-  const crashFilter = new Tone.Filter(2500, "highpass").connect(bandOut);
+  const crashFilter = new Tone.Filter(1800, "highpass").connect(bandOut);
   const crash = new Tone.MetalSynth({
     envelope: { attack: 0.001, decay: 2.2, release: 1.2 },
-    harmonicity: 5.1, modulationIndex: 40, resonance: 5200, octaves: 1.6,
+    harmonicity: 5.1, modulationIndex: 40, resonance: 3600, octaves: 1.4, // 낮고 덜 쨍하게
   }).connect(crashFilter);
-  crash.volume.value = -19;
+  crash.volume.value = -23;
   const tom = new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 3, envelope: { attack: 0.001, decay: 0.35, sustain: 0 } }).connect(bandOut);
   tom.volume.value = -8;
   const bongo = new Tone.MembraneSynth({ pitchDecay: 0.008, octaves: 1.8, envelope: { attack: 0.001, decay: 0.13, sustain: 0 } }).connect(bandOut);
@@ -188,7 +188,7 @@ function makeBebopBand(bandOut, on) {
       if (pos === 2 && step === 0) {
         // 큰 화음 + 크래시. 화음은 1마디 반 동안 울림
         brassChord(chord, time, e8 * 11, 1);
-        crash.triggerAttackRelease(300, "1n", time, 1);
+        crash.triggerAttackRelease(220, "1n", time, 1);
         kitHit("C1", time, 1);
         kitHit("D1", time, 0.9);
         walk.synth.triggerAttackRelease("A1", e8 * 11, time, 1);
@@ -205,7 +205,7 @@ function makeBebopBand(bandOut, on) {
         walk.synth.triggerAttackRelease("A1", e8 * 0.7, time, 1);
         kitHit("C1", time, 1);
         kitHit("D1", time, 1);
-        crash.triggerAttackRelease(300, "16n", time, 0.9);
+        crash.triggerAttackRelease(220, "16n", time, 0.9);
       }
       return;
     }
@@ -222,7 +222,7 @@ function makeBebopBand(bandOut, on) {
     const drumsIn = !(section === "INTRO" && pos < 4);
 
     if (crashNext && step === 0) {
-      crash.triggerAttackRelease(300, "2n", time, 0.9);
+      crash.triggerAttackRelease(220, "2n", time, 0.9);
       kitHit("C1", time, 0.8);
       crashNext = false;
     }
@@ -230,7 +230,7 @@ function makeBebopBand(bandOut, on) {
       // 스톱 타임: 첫 마디 1박에 쾅! 그 뒤로는 하이햇만 2·4박 (참여자 대답 자리)
       const first = pos === 2 || pos === 6;
       if (first && step === 0) {
-        crash.triggerAttackRelease(300, "4n", time, 0.8);
+        crash.triggerAttackRelease(220, "4n", time, 0.8);
         kitHit("C1", time, 0.9);
         kitHit("D1", time, 0.8);
       }

@@ -211,9 +211,11 @@ function buildInstrumentPanels() {
 
   const cameraPanel = document.createElement('section');
   cameraPanel.className = 'instrument-panel camera-panel';
-  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>두 손의 거리 = 음 높이 · 손 펼침 = 크기</p>';
+  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>주먹 하나는 입에 · 두 손의 거리 = 음 높이 · 편 손 = 크기</p>';
+  // 카메라 영상 + 손 트래킹(마디·노드)을 그리는 칸
   cameraView = document.createElement('div');
   cameraView.className = 'camera-preview';
+  HandView.init(cameraView);
   cameraStatus = document.createElement('output');
   cameraStatus.className = 'instrument-status';
   cameraStatus.textContent = demoMode ? '데모 연주 대기 중' : '카메라 준비 중';
@@ -268,10 +270,7 @@ function syncBassRect() {
 function updateInstrumentUi() {
   if (scene !== 'play') return;
   syncBassRect();
-  if (cameraView && Hand.el && Hand.el.parentElement !== cameraView) {
-    Hand.el.style.cssText = 'position:static;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);';
-    cameraView.appendChild(Hand.el);
-  }
+  HandView.start(); // 영상은 숨긴 <video>에서 받아 카메라 칸 캔버스에 직접 그림
   if (cameraStatus) {
     cameraStatus.textContent = Trumpet.playing && Trumpet.cur
       ? `연주 중 · ${Trumpet.cur.note}`

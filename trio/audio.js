@@ -92,12 +92,13 @@ const Band = {
 // 한 마디 = 8분음표 8칸: 0=1박, 1=1박&, 2=2박, 3=2박&, 4=3박, 5=3박&, 6=4박, 7=4박&
 function makeDrums(out) {
   // 라이드: 합성음이지만 고역만 남겨서 쇳소리를 줄임
-  const rideFilter = new Tone.Filter(3500, "highpass").connect(out);
+  // 트라이앵글처럼 "팅" 하지 않게 음을 낮추고(공명 6500→3800Hz, 필터 3500→2200Hz) 소리도 줄임(-24→-29dB)
+  const rideFilter = new Tone.Filter(2200, "highpass").connect(out);
   const ride = new Tone.MetalSynth({
-    envelope: { attack: 0.001, decay: 1.4, release: 0.6 },
-    harmonicity: 5.1, modulationIndex: 22, resonance: 6500, octaves: 1.5,
+    envelope: { attack: 0.001, decay: 1.2, release: 0.5 },
+    harmonicity: 5.1, modulationIndex: 22, resonance: 3800, octaves: 1.2,
   }).connect(rideFilter);
-  ride.volume.value = -24;
+  ride.volume.value = -29;
 
   // 킥 / 스네어 / 하이햇: 어쿠스틱 드럼 녹음 샘플
   const kit = new Tone.Sampler({
@@ -116,7 +117,7 @@ function makeDrums(out) {
     normal(time, step, accent) {
       if (step in RIDE) {
         const v = accent && step === 0 ? 1 : RIDE[step] * (0.9 + Math.random() * 0.2);
-        ride.triggerAttackRelease(300, accent && step === 0 ? "2n" : "8n", time, v);
+        ride.triggerAttackRelease(220, accent && step === 0 ? "2n" : "8n", time, v);
       }
       if (!kit.loaded) return;
       if (step === 2 || step === 6) kit.triggerAttack("F#1", time, 0.55);   // 2·4박 하이햇
