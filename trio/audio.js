@@ -146,9 +146,9 @@ function makeBass(out) {
     oscillator: { type: "triangle" },
     envelope: { attack: 0.004, decay: 0.45, sustain: 0.18, release: 0.25 },
     filter: { type: "lowpass", Q: 1.2 },
-    filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.25, baseFrequency: 110, octaves: 2.8 },
+    filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.28, baseFrequency: 150, octaves: 3 },
   }).connect(out);
-  bass.volume.value = -4;
+  bass.volume.value = 0; // 자동 워킹 베이스도 조금 크게
 
   let last = 40;
 

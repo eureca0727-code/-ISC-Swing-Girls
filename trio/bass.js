@@ -27,9 +27,9 @@ const BassPad = {
       oscillator: { type: "triangle" },
       envelope: { attack: 0.002, decay: 0.7, sustain: 0.12, release: 0.3 },
       filter: { type: "lowpass", Q: 1.5 },
-      filterEnvelope: { attack: 0.001, decay: 0.15, sustain: 0.2, baseFrequency: 120, octaves: 3.2 },
+      filterEnvelope: { attack: 0.001, decay: 0.18, sustain: 0.3, baseFrequency: 180, octaves: 3.4 }, // 노트북 스피커에서도 들리게 조금 밝게
     }).connect(output);
-    this.synth.volume.value = -1;
+    this.synth.volume.value = 6; // 사람이 치는 베이스: 크게
   },
 
   // 코드 → 줄 4개의 음 (MIDI 번호). 근음은 A1~G#2 사이
