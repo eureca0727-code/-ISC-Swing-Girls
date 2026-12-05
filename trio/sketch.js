@@ -203,7 +203,7 @@ function buildInstrumentPanels() {
 
   const pianoPanel = document.createElement('section');
   pianoPanel.className = 'instrument-panel piano-panel';
-  pianoPanel.innerHTML = '<h2>PIANO</h2><p>A–Z로 창문 연주 · Shift로 강세</p>';
+  pianoPanel.innerHTML = '<h2>PIANO</h2><p>A–Z로 연주하면 키마다 다른 조명이 켜져요 · Shift로 강세</p>';
   pianoStatus = document.createElement('output');
   pianoStatus.className = 'instrument-status';
   pianoStatus.textContent = '건반을 눌러 연주';
@@ -464,9 +464,8 @@ function press(code, strong) {
   const velocity = (strong ? 0.95 : 0.5) + (melodyKey ? 0.05 : 0);
   Piano.attack(notes, velocity, time);
   Band.registerPress(time);
-  // 피아노 캐릭터가 아무 건물로 뛰어가고, 도착하는 순간 그 건물 창문에 불이 켜짐 (키를 떼면 서서히 꺼짐)
-  const building = Characters.pickBuilding('piano');
-  const lights = CityStage.lightBuilding(building, time + CHARACTER_HOP_S);
+  const building = BUILDING_BY_KEY[code];
+  const lights = CityStage.lightKey(code, time);
   held.set(code, { notes, time, lights });
   Tone.Draw.schedule(() => {
     Characters.hopTo('piano', building);

@@ -30,12 +30,28 @@ body {
 
 #stage-shell {
   position: relative;
+  isolation: isolate;
   width: var(--scene-width);
   max-width: 100%;
   aspect-ratio: 3 / 2;
   flex: none;
   overflow: hidden;
   background: #111a29;
+}
+
+/* One fixed ink screen for the illustration, the lights and the animated cels. */
+#stage-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: hard-light;
+  background-image:
+    radial-gradient(circle at 0.5px 0.5px, rgb(18 20 80 / 80%) 0.42px, transparent 0.85px),
+    radial-gradient(circle at 2px 2px, rgb(183 37 139 / 68%) 0.48px, transparent 0.95px),
+    radial-gradient(circle at 2.5px 0.5px, rgb(95 128 206 / 36%) 0.3px, transparent 0.72px);
+  background-size: 3px 3px;
 }
 
 #opening-art {

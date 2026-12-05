@@ -1,8 +1,8 @@
 // 무대 위 캐릭터 3명: 구역마다 한 명씩 (옥상 = 피아노, 도로 = 베이스, 보도 = 트럼펫)
 //   피아노·베이스: 평소엔 가만히 서 있다가, 친 순간 강세 동작을 한 번 재생
 //   트럼펫: 부는 동안에만 연주 동작을 반복하고(새로 불 때 강세), 안 불 때는 멈춰 있음
-//   피아노: 건반을 누를 때마다 다른 건물 옥상으로 폴짝 뛰어감 (CITY_BUILDINGS, window-atlas.js)
-//           도착한 건물에 불이 켜지고, 멀리 있는(화면 위쪽) 건물일수록 작아짐
+//   피아노: 누른 건반에 연결된 건물 옥상으로 뛰어감 (CITY_BUILDINGS, window-atlas.js)
+//           멀리 있는 옥상일수록 연주자도 작아짐
 // 위치는 무대 좌표(1500 × 1000)로 적음. x, y = 발끝 가운데, size = 그림 한 변 크기
 
 const CHARACTER_SPECS = {
@@ -18,7 +18,6 @@ const CHARACTER_ACCENT_MS = 42;    // 강세 동작: 한 장에 42ms (초당 24�
 const HOP_CROUCH_MS = 130; // 뛰기 전에 납작하게 웅크리는 시간
 const HOP_AIR_MS = 520;    // 공중에 떠 있는 시간
 const HOP_LAND_MS = 420;   // 착지 후 젤리처럼 출렁이는 시간
-const CHARACTER_HOP_S = (HOP_CROUCH_MS + HOP_AIR_MS) / 1000; // 건반 → 착지까지(초). 착지하는 순간 그 건물에 불이 켜짐
 const CITY_TO_SCENE = 1500 / 1536; // 그림 좌표(1536 × 1024) → 무대 좌표(1500 × 1000)
 
 const CHARACTER_POS_KEY = 'swing-character-positions:times-square';
@@ -160,20 +159,12 @@ const Characters = {
     c.accentAt = now;
   },
 
-  // 피아노 캐릭터가 다음에 갈 건물을 정함 (지금 있는/가는 건물 말고 아무 데나). 건물 번호를 돌려줌
-  pickBuilding(name = 'piano') {
-    const c = this.list[name];
-    let i = Math.floor(Math.random() * (CITY_BUILDINGS.length - 1));
-    if (c && i >= c.building && c.building >= 0) i++;
-    if (c) c.building = i;
-    return i;
-  },
-
   // 정해 둔 건물 옥상으로 포물선을 그리며 뛰어감. 뛰는 도중이면 지금 있는 곳에서 바로 다시 뜀
   hopTo(name, index) {
     const c = this.list[name];
     const b = CITY_BUILDINGS[index];
     if (!c || !b || this.dragging === name) return;
+    c.building = index;
     const from = { x: c.spec.x, y: c.spec.y, scale: c.spec.scale };
     const to = { x: b.roof[0] * CITY_TO_SCENE, y: b.roof[1] * CITY_TO_SCENE, scale: b.scale };
     const dist = Math.hypot(to.x - from.x, to.y - from.y);

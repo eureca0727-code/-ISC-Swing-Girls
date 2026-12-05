@@ -18,21 +18,11 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
-    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=times-square-tower');
+    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=keyed-lights');
   },
 
-  lightWindows(code, voiceCount, onset) {
-    // Consecutive pairs in the atlas belong to successive notes of this key.
-    const panes = WINDOW_ATLAS[code].slice(0, voiceCount * 2);
-    const strike = { panes, onset, released: Infinity };
-    this.strikes.add(strike);
-    this.requestFrame();
-    return strike;
-  },
-
-  // 피아노 캐릭터가 도착한 건물의 창문을 모두 켬 (CITY_BUILDINGS 번호)
-  lightBuilding(index, onset) {
-    const strike = { panes: CITY_BUILDINGS[index].panes, onset, released: Infinity };
+  lightKey(code, onset) {
+    const strike = { panes: WINDOW_ATLAS[code], onset, released: Infinity };
     this.strikes.add(strike);
     this.requestFrame();
     return strike;

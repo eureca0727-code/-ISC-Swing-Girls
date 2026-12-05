@@ -63,7 +63,7 @@ function call(method, params = {}) {
 }
 async function evaluate(expression) {
   const reply = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-  if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.text);
+  if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
   return reply.result.value;
 }
 async function setViewport(width, height) {
@@ -122,9 +122,9 @@ function assertBackingState(state, enabled, label) {
 }
 
 const lightingSamples = {
-  windows: [[651, 411], [666, 479], [124, 530], [732, 649]],
-  water: [[259, 527], [1120, 776], [1200, 810]],
-  lamps: [[646, 667], [891, 556], [818, 820], [1459, 449]],
+  windows: [[535, 470], [1074, 274], [607, 661], [106, 909]],
+  lamps: [[115, 437], [1217, 824], [1468, 683]],
+  floodlights: [[742, 215], [1337, 416]],
 };
 
 function sampleLighting(canvas, locations) {
@@ -136,9 +136,9 @@ function sampleLighting(canvas, locations) {
 }
 
 function assertOpeningLighting(samples) {
-  assert.ok(samples.windows.every(rgb => Math.max(...rgb) < 100), 'building glazing should initially be dark');
-  assert.ok(samples.water.every(rgb => Math.max(...rgb) < 120), 'river reflections should initially be dark');
-  assert.ok(samples.lamps.every(([r, g]) => r > 180 && g > 150), 'street lamps should still be on');
+  for (const kind of Object.keys(lightingSamples)) {
+    assert.ok(samples[kind].every(rgb => Math.max(...rgb) < 170), kind + ' should begin unlit');
+  }
 }
 
 async function checkOpeningWithoutScripts() {
@@ -188,27 +188,33 @@ function prepareWindowProbe() {
   const sx = canvas.width / 1536;
   const sy = canvas.height / 1024;
   const dark = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const full = document.createElement('canvas');
+  full.width = canvas.width;
+  full.height = canvas.height;
+  const all = full.getContext('2d');
+  all.drawImage(canvas, 0, 0);
+  all.drawImage(CityStage.litPanes.canvas, 0, 0, full.width, full.height);
+  const bright = all.getImageData(0, 0, full.width, full.height).data;
   const offset = (x, y) => (y * canvas.width + x) * 4;
   const panes = Object.entries(WINDOW_ATLAS).flatMap(([code, bounds]) =>
-    bounds.map(([x, y, w, h], index) => ({
-      id: code + '/' + index,
-      // Ignore resampling fringes where two neighbouring panes share a mullion.
-      left: Math.ceil((x + w * 0.15) * sx), top: Math.ceil((y + h * 0.15) * sy),
-      right: Math.floor((x + w * 0.85) * sx), bottom: Math.floor((y + h * 0.85) * sy),
-    }))
+    bounds.map(([x, y, w, h], index) => {
+      // Probe actual painted pixels. Small bulbs and sign letters have hollow centres.
+      let best = -1, contrast = 0;
+      for (let row = Math.ceil(y * sy); row < Math.floor((y + h) * sy); row++) {
+        for (let col = Math.ceil(x * sx); col < Math.floor((x + w) * sx); col++) {
+          const i = offset(col, row);
+          const redGain = bright[i] - dark[i];
+          if (redGain > contrast) { contrast = redGain; best = i; }
+        }
+      }
+      if (contrast < 24) throw new Error('No visible light in ' + code + '/' + index);
+      return { id: code + '/' + index, offset: best, contrast };
+    })
   );
   window.qaLitPaneIds = () => {
     const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    return panes.filter(pane => {
-      let brighter = 0;
-      for (let y = pane.top; y < pane.bottom; ++y) {
-        for (let x = pane.left; x < pane.right; ++x) {
-          const i = offset(x, y);
-          if (frame[i] - dark[i] > 18 && ++brighter >= 3) return true;
-        }
-      }
-      return false;
-    }).map(pane => pane.id).sort();
+    return panes.filter(pane => frame[pane.offset] - dark[pane.offset] > pane.contrast * 0.4)
+      .map(pane => pane.id).sort();
   };
   return {
     playableCodes: [...CHORD_KEYS, ...MELODY_KEYS].map(key => key.code).sort(),
@@ -221,21 +227,33 @@ async function prepareLights() {
 async function litPanes() {
   return evaluate('qaLitPaneIds()');
 }
-function expectedPanes(code, voices) {
-  return Array.from({ length: voices * 2 }, (_, index) => code + '/' + index);
+async function waitForRoof(code) {
+  return until(() => evaluate(`(() => {
+    const [x, y] = CITY_BUILDINGS[BUILDING_BY_KEY[${JSON.stringify(code)}]].roof;
+    const p = Characters.list.piano.spec;
+    return Math.hypot(p.x - x * CITY_TO_SCENE, p.y - y * CITY_TO_SCENE) < 1 && [x, y];
+  })()`), 3500);
 }
-function assertDistinctPanes(atlas) {
-  const panes = Object.values(atlas).flat();
-  assert.equal(panes.length, 136, '26 keys should have 136 distinct windows');
-  for (const [index, [x, y, width, height]] of panes.entries()) {
-    assert.ok(x >= 0 && y >= 0 && width > 0 && height > 0 && x + width <= 1536 && y + height <= 1024);
-    for (const [otherX, otherY, otherWidth, otherHeight] of panes.slice(index + 1)) {
-      assert.ok(x + width <= otherX || otherX + otherWidth <= x ||
-        y + height <= otherY || otherY + otherHeight <= y, 'two windows must not share a source rectangle');
+function assertFixtureCoverage(atlas, fixtures) {
+  const owners = new Map();
+  for (const [code, bounds] of Object.entries(atlas)) {
+    assert.ok(bounds.length > 0, code + ' must light something');
+    for (const rect of bounds) {
+      const [x, y, w, h] = rect;
+      assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1536 && y + h <= 1024);
+      const id = rect.join(',');
+      assert.ok(!owners.has(id), 'light assigned more than once: ' + id);
+      owners.set(id, code);
     }
+  }
+  assert.deepEqual([...owners.keys()].sort(), fixtures.flatMap(f => f.panes.map(r => r.join(','))).sort());
+  for (const fixture of fixtures) {
+    assert.equal(new Set(fixture.panes.map(rect => owners.get(rect.join(',')))).size, 1,
+      'parts of the same fixture must operate together');
   }
 }
 async function waitForPanes(expected) {
+  expected = [...expected].sort();
   let current;
   const deadline = Date.now() + 2500;
   do {
@@ -243,7 +261,7 @@ async function waitForPanes(expected) {
     if (JSON.stringify(current) === JSON.stringify(expected)) return;
     await sleep(60);
   } while (Date.now() < deadline);
-  assert.deepEqual(current, expected, 'painted panes should match the played keys and voices');
+  assert.deepEqual(current, expected, 'visible lights should match the played keys');
 }
 
 try {
@@ -292,12 +310,15 @@ try {
   const initial = await prepareLights();
   assert.deepEqual(initial.playableCodes, initial.atlasCodes, 'all playable keys must have window assignments');
   assert.equal(initial.playableCodes.length, 26);
-  assertDistinctPanes(await evaluate('WINDOW_ATLAS'));
+  const atlas = await evaluate('WINDOW_ATLAS');
+  const fixtures = await evaluate('CITY_LIGHT_FIXTURES');
+  assertFixtureCoverage(atlas, fixtures);
+  const expectedPanes = code => atlas[code].map((_, index) => code + '/' + index).sort();
   assertOpeningLighting(initial);
   assert.deepEqual(await litPanes(), []);
   results.beforeStart.screenshot = await screenshot('stage-opening.png');
   results.initialLighting = initial;
-  await clickSelector('.start-ui button');
+  await key('Enter', 'Enter', 13);
   await until(async () => evaluate('scene === "play"'), 30000);
   results.normalWide = await geometry();
   results.normalWide.screenshot = await screenshot('stage-wide.png');
@@ -311,14 +332,16 @@ try {
   await key('Space', ' ', 32);
   results.bandStoppedBySpace = await backingState();
   assertBackingState(results.bandStoppedBySpace, false, '반주 시작');
-  const melody = expectedPanes('KeyJ', 1);
+  const melody = expectedPanes('KeyJ');
   await sendKey('keyDown', 'KeyJ', 'j', 74);
   await waitForPanes(melody);
+  const melodyRoof = await waitForRoof('KeyJ');
   await sendKey('keyDown', 'KeyA', 'a', 65);
   const chordNotes = await evaluate("held.get('KeyA').notes");
   assert.equal(chordNotes.length, 4);
-  const chord = expectedPanes('KeyA', chordNotes.length);
+  const chord = expectedPanes('KeyA');
   await waitForPanes([...chord, ...melody]);
+  await waitForRoof('KeyA');
   results.pianoLights = { melody, chordNotes, overlap: [...chord, ...melody], screenshot: await screenshotStage('stage-piano-lit.png') };
   await sendKey('keyUp', 'KeyA', 'a', 65);
   await sleep(1450);
@@ -326,22 +349,28 @@ try {
   await sleep(1050);
   assert.deepEqual(await litPanes(), melody, 'released chord should go dark while held melody is still bright');
   await sendKey('keyUp', 'KeyJ', 'j', 74);
-  await key('KeyA', 'a', 65);
-  await waitForPanes([...chord, ...melody]);
-  await sleep(2600);
-  assert.deepEqual(await litPanes(), [], 'all panes should return to baseline after key release');
+  await waitForPanes([]);
+  await sendKey('keyDown', 'KeyJ', 'j', 74);
+  await waitForPanes(melody);
+  assert.deepEqual(await waitForRoof('KeyJ'), melodyRoof);
+  await sendKey('keyUp', 'KeyJ', 'j', 74);
+  await waitForPanes([]);
   results.piano = await evaluate('({status:pianoStatus.textContent, held:held.size, presses:Band.pressTimes.length})');
   const allPanes = [];
   for (const code of initial.playableCodes) {
     const letter = code.slice(3);
     await sendKey('keyDown', code, letter.toLowerCase(), letter.charCodeAt(0));
-    const voices = await evaluate('held.get(' + JSON.stringify(code) + ').notes.length');
-    allPanes.push(...expectedPanes(code, voices));
+    allPanes.push(...expectedPanes(code));
     await waitForPanes(allPanes);
   }
-  assert.equal(allPanes.length, 136);
+  assert.equal(allPanes.length, fixtures.flatMap(f => f.panes).length);
+  const allLit = await evaluate(`(${sampleLighting})(document.querySelector('#stage-frame canvas'), ${JSON.stringify(lightingSamples)})`);
+  for (const kind of Object.keys(lightingSamples)) {
+    assert.ok(allLit[kind].every(([r], i) => r > initial[kind][i][0] + 40),
+      'all keys together should visibly light the sampled ' + kind);
+  }
   results.pianoLights.allKeys = {
-    keys: initial.playableCodes.length, windows: allPanes.length, screenshot: await screenshotStage('stage-all-keys.png'),
+    keys: initial.playableCodes.length, fixtures: fixtures.length, regions: allPanes.length, screenshot: await screenshotStage('stage-all-keys.png'),
   };
   for (const code of initial.playableCodes) {
     const letter = code.slice(3);
@@ -360,10 +389,10 @@ try {
   results.bpmAfter = await evaluate('Tone.Transport.bpm.value');
   await clickSelector('.controls button:first-of-type');
   results.quantize = await evaluate('({on:Band.quantize,label:quantBtn.elt.textContent})');
-  await clickSelector('.controls button:last-of-type');
+  await clickSelector('.controls button:nth-of-type(2)');
   results.bandResumed = await backingState();
   assertBackingState(results.bandResumed, true, '반주 멈춤');
-  await clickSelector('.controls button:last-of-type');
+  await clickSelector('.controls button:nth-of-type(2)');
   results.bandStopped = await backingState();
   assertBackingState(results.bandStopped, false, '반주 시작');
   await setViewport(390, 844);
@@ -375,7 +404,7 @@ try {
   await setViewport(1440, 1200);
   await navigate('?demo');
   await prepareLights();
-  await clickSelector('.start-ui button');
+  await key('Enter', 'Enter', 13);
   await until(async () => evaluate('scene === "play"'), 30000);
   await evaluate('window.scrollTo(0,0)');
   results.demoFirstStage = await screenshotStage('stage-only.png');
