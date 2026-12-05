@@ -18,7 +18,7 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
-    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=times-square-night');
+    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=times-square-tower');
   },
 
   lightWindows(code, voiceCount, onset) {
