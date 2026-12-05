@@ -1,4 +1,4 @@
-// Trio performance on a 3:2 Seoul riverside stage.
+// Trio performance on a 3:2 Times Square night stage.
 // Audio timing remains in piano.js, audio.js, trumpet.js and bass.js.
 let scene = 'opening'; // opening -> loading -> play
 let statusMsg = '';

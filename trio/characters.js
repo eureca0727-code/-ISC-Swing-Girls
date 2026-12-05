@@ -1,4 +1,4 @@
-// 무대 위 캐릭터 3명: 구역마다 한 명씩 (빌딩 = 피아노, 도로 = 베이스, 숲 = 트럼펫)
+// 무대 위 캐릭터 3명: 구역마다 한 명씩 (옥상 = 피아노, 도로 = 베이스, 보도 = 트럼펫)
 //   피아노·베이스: 평소엔 가만히 서 있다가, 친 순간 강세 동작을 한 번 재생
 //   트럼펫: 부는 동안에만 연주 동작을 반복하고(새로 불 때 강세), 안 불 때는 멈춰 있음
 //   피아노: 건반을 누를 때마다 다른 건물 옥상으로 폴짝 뛰어감 (CITY_BUILDINGS, window-atlas.js)
@@ -7,9 +7,9 @@
 
 const CHARACTER_SPECS = {
   // still: 평소엔 가만히 서 있고, 연주가 들어올 때만 강세 동작으로 움직임
-  piano:   { idle: 12, accent: 16, x: 560,  y: 700, size: 280, still: true },
+  piano:   { idle: 12, accent: 16, x: 140,  y: 728, size: 280, still: true },
   bass:    { idle: 12, accent: 16, x: 790,  y: 870, size: 265, still: true },
-  trumpet: { idle: 6,  accent: 13, x: 1300, y: 790, size: 265, onlyWhilePlaying: true },
+  trumpet: { idle: 6,  accent: 13, x: 1310, y: 950, size: 265, onlyWhilePlaying: true },
 };
 const CHARACTER_FEET = 0.89;      // 그림 안에서 발끝이 있는 높이 (위에서부터 비율)
 const CHARACTER_IDLE_PER_BEAT = 4; // 평소 동작: 한 박에 4장
@@ -21,7 +21,7 @@ const HOP_LAND_MS = 420;   // 착지 후 젤리처럼 출렁이는 시간
 const CHARACTER_HOP_S = (HOP_CROUCH_MS + HOP_AIR_MS) / 1000; // 건반 → 착지까지(초). 착지하는 순간 그 건물에 불이 켜짐
 const CITY_TO_SCENE = 1500 / 1536; // 그림 좌표(1536 × 1024) → 무대 좌표(1500 × 1000)
 
-const CHARACTER_POS_KEY = 'swing-character-positions';
+const CHARACTER_POS_KEY = 'swing-character-positions:times-square';
 const CHARACTER_LABEL = { piano: '피아노', bass: '베이스', trumpet: '트럼펫' };
 
 const Characters = {
