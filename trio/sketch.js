@@ -13,6 +13,7 @@ const songButtons = {};
 let cueEl, cueSection, cueHint, cueBars, cueProgress, cueCount, cueEnd;
 let ui, bpmSlider, bpmLabel, drumBtn, quantBtn;
 let backingOutput;
+let bandEngine;
 let startUi, startButton, startStatus, playPanels;
 let introEl, introStage = 'title';
 const tutorialHits = { piano: 0, trumpet: 0, bass: 0 };
@@ -102,25 +103,30 @@ function showTutorialStep(id) {
   introEl.className = `intro-screen is-tutorial step-${id}`;
   const names = { piano: 'PIANO', trumpet: 'TRUMPET', bass: 'BASS' };
   const prompts = {
-    piano: ['PLAY THE KEYS', 'Press letter keys four times.', '영문 자판의 아무 글자 키나 네 번 눌러 보세요.'],
-    trumpet: ['BLOW A RIFF', 'Make three separate notes.', '한 주먹은 입 앞에 두고, 다른 손을 쥐었다 펴며 세 번 불어 보세요.'],
-    bass: ['PLUCK THE STRINGS', 'Tap or swipe across the strings four times.', '줄을 네 번 탭하거나 위아래로 쓸어 튕겨 보세요.'],
+    piano: ['LEFT HAND: CHORDS / RIGHT HAND: MELODY', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요. 양손으로 네 번 연주해 보세요.'],
+    trumpet: ['MAKE THREE NOTES', 'Keep one fist by your mouth; open and close the other hand.', '두 손을 카메라에 보여주세요. 한 주먹은 입 앞에 대고, 다른 손은 쥐었다 펴며 불어요.'],
+    bass: ['PLUCK FOUR TIMES', 'Tap a string or swipe across the strings.', '베이스 줄을 탭하거나 위아래로 쓸어 네 번 튕겨 보세요.'],
   };
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">LESSON 0${['piano','trumpet','bass'].indexOf(id) + 1}</span>`
-    + `<img class="tutorial-character" src="assets/characters/${id}/01.png" alt="">`
-    + `<strong>${names[id]}</strong><span class="tutorial-instruction">${prompts[id][0]}</span>`
-    + `<span class="tutorial-keys">${id === 'piano' ? '<kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>' : id === 'trumpet' ? '✊　↔　✊' : '〰　〰　〰　〰'}</span>`
+    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
+    + `<div class="tutorial-copy"><strong>${names[id]}</strong><span class="tutorial-instruction">${prompts[id][0]}</span>`
+    + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
     + `<span class="tutorial-english">${prompts[id][1]}</span><span class="tutorial-korean">${prompts[id][2]}</span>`
     + `<span class="tutorial-count">${tutorialHits[id]} / ${TUTORIAL_GOALS[id]}</span>`
-    + '</div><button class="tutorial-next" type="button" disabled>NEXT <b>➜</b></button>'
-    + '<button class="tutorial-skip" type="button">SKIP</button>';
+    + '<div class="tutorial-actions"><button class="tutorial-skip" type="button">SKIP</button>'
+    + '<button class="tutorial-next" type="button" disabled>NEXT <b>➜</b></button></div></div></div>';
   const card = introEl.querySelector('.tutorial-card');
-  if (id === 'trumpet') card.append(cameraView, cameraStatus);
+  const artwork = card.querySelector('.tutorial-artwork');
+  const copy = card.querySelector('.tutorial-copy');
+  if (id === 'trumpet') {
+    artwork.append(cameraView);
+    copy.append(cameraStatus);
+  }
   else if (cameraView.parentElement !== document.querySelector('.camera-panel')) {
     document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   }
   if (id === 'bass') {
-    card.append(bassPadEl);
+    copy.append(bassPadEl);
     requestAnimationFrame(syncBassRect);
   } else if (bassPadEl.parentElement !== stageBassEl) stageBassEl.append(bassPadEl);
   introEl.querySelector('.tutorial-next').addEventListener('click', () => advanceTutorial(id));
@@ -159,6 +165,24 @@ function finishIntro() {
   Band.lastFill = -Infinity;
   Band.activity = 0;
   Band.ended = false;
+  Band.humanBassUntil = -Infinity;
+  const callbacks = {
+    beat(_beat, chord, next) {
+      currentChordObj = chord;
+      currentChord = chord.name;
+      nextChord = next.name;
+    },
+    fill() {},
+    section: showSection,
+    count: showCount,
+    end: endSong,
+  };
+  const bebop = song === 'bebop';
+  Band.accompanimentEnabled = bebop || demoMode;
+  backingOutput.gain.rampTo(Band.accompanimentEnabled ? 1 : 0, 0);
+  bandEngine = bebop ? makeBebopBand(backingOutput, callbacks) : makeBand(backingOutput, callbacks);
+  if (drumBtn) drumBtn.style('display', bebop ? 'none' : '');
+  bandEngine.start(0);
   Tone.Transport.start(song === 'bebop' ? '+2.0' : '+0.1');
   ui.style('display', 'flex');
   playPanels.hidden = false;
@@ -387,7 +411,7 @@ function syncBassRect() {
 }
 
 function updateInstrumentUi() {
-  if (scene !== 'play') return;
+  if (scene !== 'play' && scene !== 'tutorial') return;
   syncBassRect();
   HandView.start(); // 영상은 숨긴 <video>에서 받아 카메라 칸 캔버스에 직접 그림
   if (cameraStatus) {
@@ -416,27 +440,12 @@ async function startShow() {
   await Tone.start();
   const audio = setupAudio();
   backingOutput = audio.bandOut;
-  const bebop = song === 'bebop';
-  // 원래 곡: 반주 없이 시작 (Space로 켜고 끔). 비밥 곡: 정해진 곡이라 밴드가 처음부터 연주
-  Band.accompanimentEnabled = bebop || demoMode;
-  backingOutput.gain.value = Band.accompanimentEnabled ? 1 : 0;
-  const callbacks = {
-    beat(_beat, chord, next) {
-      currentChordObj = chord;
-      currentChord = chord.name;
-      nextChord = next.name;
-    },
-    fill() {},
-    section: showSection,
-    count: showCount,
-    end: endSong,
-  };
-  const band = bebop ? makeBebopBand(audio.bandOut, callbacks) : makeBand(audio.bandOut, callbacks);
+  // Tutorial audio is instrument-only. Backing and song timelines wait for album selection.
+  Band.accompanimentEnabled = false;
+  backingOutput.gain.value = 0;
   const bpm = Math.round(Tone.Transport.bpm.value);
   bpmSlider.value(bpm);
   bpmLabel.html(bpm);
-  if (bebop) drumBtn.style('display', 'none'); // 정해진 곡은 반주를 끌 수 없음
-
   Trumpet.onNote = (_note, time, _level, legato) => {
     updateInstrumentUi();
     if (introStage === 'trumpet' && !legato) markTutorialHit('trumpet');
@@ -465,11 +474,7 @@ async function startShow() {
   if (!demoMode) Hand.start((hand) => Trumpet.update(hand.two, hand.dist, hand.level));
   else Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
-  band.start(0);
-  // Audio and instrument engines are ready, while the band timeline stays paused
-  // until the visitor has played through the intro and picked an album.
-  Tone.Transport.start('+0.1');
-  Tone.Transport.pause();
+  // Load instruments only. Do not start the band or transport before an album is picked.
   scene = 'tutorial';
   showTutorialStep('piano');
   if (sourceNote) {
