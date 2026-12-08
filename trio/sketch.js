@@ -103,7 +103,7 @@ function showTutorialStep(id) {
   introEl.className = `intro-screen is-tutorial step-${id}`;
   const names = { piano: 'PIANO', trumpet: 'TRUMPET', bass: 'BASS' };
   const prompts = {
-    piano: ['LEFT HAND: CHORDS / RIGHT HAND: MELODY', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요. 양손으로 네 번 연주해 보세요.'],
+    piano: ['MAKE A JAZZ RIFF', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요. 두 손으로 네 번 연주해 보세요.'],
     trumpet: ['MAKE THREE NOTES', 'Keep one fist by your mouth; open and close the other hand.', '두 손을 카메라에 보여주세요. 한 주먹은 입 앞에 대고, 다른 손은 쥐었다 펴며 불어요.'],
     bass: ['PLUCK FOUR TIMES', 'Tap a string or swipe across the strings.', '베이스 줄을 탭하거나 위아래로 쓸어 네 번 튕겨 보세요.'],
   };
@@ -159,6 +159,7 @@ function finishIntro() {
   introEl.classList.add('is-exiting');
   setTimeout(() => { introEl.hidden = true; }, 900);
   scene = 'play';
+  document.getElementById('stage-shell').classList.remove('is-intro');
   stageBassEl.append(bassPadEl);
   Band.pressTimes.length = 0;
   Band.lastPress = -Infinity;

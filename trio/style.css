@@ -25,7 +25,7 @@ body {
   overflow-y: auto;
   background: var(--ui-bg);
   color: var(--ui-ink);
-  font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 #stage-shell {
@@ -35,8 +35,10 @@ body {
   aspect-ratio: 3 / 2;
   flex: none;
   overflow: hidden;
-  background: #111a29;
+  background: #000;
 }
+#stage-shell.is-intro #opening-art,
+#stage-shell.is-intro #stage-frame { visibility:hidden; }
 
 /* Black-and-ivory cartoon intro. All lettering and cover geometry stay editable in CSS. */
 .intro-screen {
@@ -87,7 +89,7 @@ body {
 .piano-hand kbd { display:inline-grid; place-items:center; width:clamp(20px,2vw,27px); height:clamp(23px,2.7vh,30px); border:1.5px solid #201f19; border-radius:2px 2px 5px 5px; background:#fff9e8; box-shadow:0 2px #201f19; font:900 clamp(10px,1vw,13px) Georgia,serif; }
 .tutorial-gesture { display:flex; align-items:center; justify-content:center; min-height:46px; color:#27241e; font:900 clamp(24px,3vw,38px)/1 Georgia,serif; }
 .tutorial-english { color:#39362e; font:italic 700 clamp(11px,1.2vw,14px)/1.35 Georgia,serif; letter-spacing:.03em; text-align:center; }
-.tutorial-korean { max-width:98%; color:#585044; font:700 clamp(11px,1.15vw,14px)/1.5 "AppleMyungjo","Batang",serif; letter-spacing:.04em; text-align:center; }
+.tutorial-korean { max-width:98%; color:#49443c; font:400 clamp(13px,1.25vw,16px)/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:.005em; text-align:center; }
 .tutorial-count { padding:3px 10px; border:1px solid #28251e; border-radius:48% 44% 49% 43%; color:#201f19; font:italic 800 13px Georgia,serif; letter-spacing:.1em; }
 .tutorial-actions { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:2px; }
 .tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#1c1b17; color:#f5efdc; box-shadow:3px 4px #aaa18e; font:italic 900 15px Georgia,serif; letter-spacing:.15em; transform:rotate(-2deg); cursor:inherit; transition:transform .15s,opacity .15s; }
@@ -101,7 +103,7 @@ body {
 .step-trumpet .tutorial-character { width:100%; height:auto; max-height:clamp(200px,32vh,340px); }
 .tutorial-card .camera-preview { min-width:0; }
 .tutorial-card .camera-preview .hand-view { width:100%; height:100%; }
-.tutorial-card .instrument-status { color:#211f1a; text-align:center; font:700 11px/1.3 "AppleMyungjo","Batang",serif; }
+.tutorial-card .instrument-status { color:#211f1a; text-align:center; font:400 13px/1.4 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
 .tutorial-card .bass-pad { width:min(100%,500px); height:clamp(76px,11vh,112px); margin:3px 0; background:#191915; border:2px solid #191915; box-shadow:4px 5px #b9b19f; }
 .step-bass .tutorial-card { width:min(90%,1080px); }
 .is-hit .tutorial-card { animation:hit-pop .26s ease-out both; }
@@ -144,7 +146,8 @@ body {
  .tutorial-copy { gap:4px; width:100%; }
  .tutorial-card strong { font-size:18px; }
  .tutorial-instruction { font-size:clamp(14px,4vw,19px); }
- .tutorial-english,.tutorial-korean { font-size:9px; }
+ .tutorial-english { font-size:9px; }
+ .tutorial-korean { font-size:11px; }
  .piano-map { gap:4px; }
  .piano-hand { gap:2px; padding:3px 1px; }
  .piano-hand b { font-size:6px; }
