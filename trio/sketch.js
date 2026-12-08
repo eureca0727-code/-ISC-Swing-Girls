@@ -143,7 +143,7 @@ function advanceTutorial(id) {
   stageBassEl.append(bassPadEl);
   introEl.innerHTML = '<div class="album-heading">CHOOSE YOUR RECORD</div><div class="album-pair">'
     + '<button class="album-cover album-swing" data-song="swing"><span class="album-topline">SWING CHAG-O <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><b>NIGHT JAM</b><small>VOL. 01</small></button>'
-    + '<button class="album-cover album-bebop" data-song="bebop"><span class="album-topline">SPACE CHASE <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><b>BE-BOP</b><small>VOL. 02 · SPACE CHASE</small></button>'
+    + '<button class="album-cover album-bebop" data-song="bebop"><span class="album-topline">BEBOP <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><b>SPACE CHASE</b><small>VOL. 02</small></button>'
     + '</div><button class="tutorial-skip replay-tutorial" type="button">↺</button>';
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
