@@ -15,6 +15,7 @@ let cueEl, cueSection, cueHint, cueBars, cueProgress, cueCount, cueEnd;
 let ui, bpmSlider, bpmLabel, drumBtn, quantBtn;
 let backingOutput;
 let startUi, startButton, startStatus, playPanels;
+let introEl, introStage = 'title', tutorialHits = { piano: false, trumpet: false, bass: false };
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
 const bassWheelCells = [];
@@ -50,7 +51,7 @@ function windowResized() {
 function buildStartUi() {
   startUi = document.createElement('div');
   startUi.className = 'start-ui';
-  startUi.innerHTML = '<span>피아노 · 트럼펫 · 베이스</span>';
+  startUi.hidden = true;
   const picker = document.createElement('div');
   picker.className = 'song-picker';
   picker.setAttribute('role', 'radiogroup');
@@ -79,8 +80,85 @@ function buildStartUi() {
   document.getElementById('play-ui').append(startUi);
   Characters.init(document.getElementById('stage-shell'));
   buildCurtain();
+  buildIntro();
   buildSongCue();
   chooseSong(song);
+}
+
+function buildIntro() {
+  introEl = document.createElement('section');
+  introEl.className = 'intro-screen is-title';
+  introEl.setAttribute('aria-label', '스윙착오 인트로');
+  introEl.innerHTML = '<div class="intro-tv"><span class="tv-flicker"></span></div>'
+    + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
+    + '<button class="cartoon-start" type="button" aria-label="시작">START</button>'
+    + '<span class="intro-mark">A LITTLE JAZZ PICTURE</span></div>';
+  introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
+  document.getElementById('stage-shell').append(introEl);
+}
+
+function showTutorialStep(id) {
+  introStage = id;
+  introEl.className = `intro-screen is-tutorial step-${id}`;
+  const names = { piano: 'PIANO', trumpet: 'TRUMPET', bass: 'BASS' };
+  const glyphs = { piano: '♬', trumpet: '♪', bass: '〰' };
+  introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-glyph">${glyphs[id]}</span>`
+    + `<img class="tutorial-character" src="assets/characters/${id}/01.png" alt="">`
+    + `<strong>${names[id]}</strong><span class="tutorial-art">${id === 'piano' ? '<kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>' : id === 'trumpet' ? '◎　↔　✊' : ''}</span>`
+    + '<span class="tutorial-pulse">✦</span></div>'
+    + `<button class="tutorial-skip" type="button">SKIP</button>`;
+  const card = introEl.querySelector('.tutorial-card');
+  if (id === 'trumpet') card.append(cameraView, cameraStatus);
+  else if (cameraView.parentElement !== document.querySelector('.camera-panel')) {
+    document.querySelector('.camera-panel').append(cameraView, cameraStatus);
+  }
+  if (id === 'bass') {
+    card.append(bassPadEl);
+    requestAnimationFrame(syncBassRect);
+  } else if (bassPadEl.parentElement !== stageBassEl) stageBassEl.append(bassPadEl);
+  introEl.querySelector('.tutorial-skip').addEventListener('click', () => advanceTutorial(id));
+}
+
+function advanceTutorial(id) {
+  if (introStage !== id) return;
+  if (id === 'piano') return showTutorialStep('trumpet');
+  if (id === 'trumpet') return showTutorialStep('bass');
+  introStage = 'albums';
+  introEl.className = 'intro-screen is-albums';
+  document.querySelector('.camera-panel').append(cameraView, cameraStatus);
+  stageBassEl.append(bassPadEl);
+  introEl.innerHTML = '<div class="album-heading">PICK A SIDE</div><div class="album-pair">'
+    + '<button class="album-cover album-swing" data-song="swing"><i>SWING</i><b>SWING<br>CHAG-O</b><small>VOL. 01 · NIGHT JAM</small></button>'
+    + '<button class="album-cover album-bebop" data-song="bebop"><i>SPACE CHASE</i><b>BEBOP<br>SPACE CHASE</b><small>VOL. 02 · THE MOON RUN</small></button>'
+    + '</div><button class="tutorial-skip replay-tutorial" type="button">↺</button>';
+  introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
+    chooseSong(card.dataset.song);
+    finishIntro();
+  }));
+  introEl.querySelector('.replay-tutorial').addEventListener('click', () => {
+    tutorialHits = { piano: false, trumpet: false, bass: false };
+    showTutorialStep('piano');
+  });
+}
+
+function finishIntro() {
+  introEl.classList.add('is-exiting');
+  setTimeout(() => { introEl.hidden = true; }, 900);
+  scene = 'play';
+  stageBassEl.append(bassPadEl);
+  Band.pressTimes.length = 0;
+  Band.lastPress = -Infinity;
+  Band.lastFill = -Infinity;
+  Band.activity = 0;
+  Band.ended = false;
+  Tone.Transport.start(song === 'bebop' ? '+2.0' : '+0.1');
+  openCurtain();
+  ui.style('display', 'flex');
+  playPanels.hidden = false;
+  stageBassEl.hidden = false;
+  syncBassRect();
+  updateInstrumentUi();
+  if (demoMode) autoPlay();
 }
 
 function chooseSong(id) {
@@ -248,7 +326,7 @@ function buildInstrumentPanels() {
     bassLines.push({ line, label });
   }
   bassPadEl.addEventListener('pointerdown', (event) => {
-    if (scene !== 'play') return;
+    if (scene !== 'play' && !(scene === 'tutorial' && introStage === 'bass')) return;
     syncBassRect();
     BassPad.click(event.clientX, event.clientY);
     event.preventDefault();
@@ -299,8 +377,8 @@ function setupBassMouse() {
   stage.addEventListener('wheel', onWheel, { passive: false });
   stageBassEl.addEventListener('wheel', onWheel, { passive: false });
   stage.addEventListener('pointerdown', (event) => {
-    if (scene !== 'play' || event.button !== 0 || event.pointerType !== 'mouse') return;
-    if (event.target.closest('.character, #curtain')) return; // 캐릭터를 잡는 건 옮기기
+    if ((scene !== 'play' && !(scene === 'tutorial' && introStage === 'bass')) || event.button !== 0 || event.pointerType !== 'mouse') return;
+    if (event.target.closest('.character, #curtain, .bass-pad')) return; // 줄 칸 자체는 한 번만 튕김
     BassPad.pluckSelected(0.85);
   });
 }
@@ -378,11 +456,13 @@ async function startShow() {
 
   Trumpet.onNote = (_note, time, _level, legato) => {
     updateInstrumentUi();
+    if (introStage === 'trumpet' && !legato) markTutorialHit('trumpet');
     // 새로 불기 시작할 때만 강세 동작 (부는 중에 음만 바뀌면 연주 동작 계속)
     if (!legato) Tone.Draw.schedule(() => Characters.accent('trumpet'), time);
   };
   Trumpet.onEnd = () => updateInstrumentUi();
   BassPad.onPluck = (midi, time) => {
+    if (introStage === 'bass') markTutorialHit('bass');
     Tone.Draw.schedule(() => {
       bassStatus.textContent = `베이스 ${Tone.Frequency(midi, 'midi').toNote()}`;
       Characters.accent('bass');
@@ -403,14 +483,12 @@ async function startShow() {
   else Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
   band.start(0);
-  // 비밥 곡은 커튼이 거의 다 걷힌 뒤에 3·2·1 카운트가 시작되도록 조금 늦게 출발
-  Tone.Transport.start(bebop ? '+2.0' : '+0.1');
-  scene = 'play';
-  openCurtain();
-  startUi.hidden = true;
-  ui.style('display', 'flex');
-  playPanels.hidden = false;
-  stageBassEl.hidden = false;
+  // Audio and instrument engines are ready, while the band timeline stays paused
+  // until the visitor has played through the intro and picked an album.
+  Tone.Transport.start('+0.1');
+  Tone.Transport.pause();
+  scene = 'tutorial';
+  showTutorialStep('piano');
   if (sourceNote) {
     const notice = document.createElement('p');
     notice.className = 'source-note';
@@ -419,7 +497,16 @@ async function startShow() {
   }
   syncBassRect();
   updateInstrumentUi();
-  if (demoMode) autoPlay();
+}
+
+function markTutorialHit(id) {
+  if (introStage !== id || tutorialHits[id]) return;
+  tutorialHits[id] = true;
+  introEl.classList.add('is-hit');
+  setTimeout(() => {
+    introEl.classList.remove('is-hit');
+    advanceTutorial(id);
+  }, 520);
 }
 
 // ?demo starts playing after the gesture that unlocks browser audio.
@@ -454,7 +541,8 @@ function autoPlay() {
 }
 
 function press(code, strong) {
-  if (scene !== 'play' || held.has(code) || songEnded) return;
+  if ((scene !== 'play' && scene !== 'tutorial') || held.has(code) || songEnded) return;
+  if (scene === 'tutorial' && introStage !== 'piano') return;
   const chordKey = chordByCode[code];
   const melodyKey = melodyByCode[code];
   if (!chordKey && !melodyKey) return;
@@ -463,6 +551,7 @@ function press(code, strong) {
   const notes = chordKey ? chord.voicings[chordKey.register] : [melodyKey.note];
   const velocity = (strong ? 0.95 : 0.5) + (melodyKey ? 0.05 : 0);
   Piano.attack(notes, velocity, time);
+  if (introStage === 'piano') markTutorialHit('piano');
   Band.registerPress(time);
   // 피아노 캐릭터가 아무 건물로 뛰어가고, 도착하는 순간 그 건물 창문에 불이 켜짐 (키를 떼면 서서히 꺼짐)
   const building = Characters.pickBuilding('piano');
@@ -503,7 +592,13 @@ window.addEventListener('keydown', (event) => {
     startShow();
     return;
   }
-  if (scene !== 'play' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (scene === 'tutorial' && (event.code === 'Enter' || event.code === 'Space')) {
+    event.preventDefault();
+    if (introStage === 'title') startShow();
+    return;
+  }
+  if (scene !== 'play' && scene !== 'tutorial') return;
   if (songEnded && event.code === 'Enter') {
     location.reload(); // 같은 곡 처음부터 다시
     return;
@@ -521,7 +616,7 @@ window.addEventListener('keyup', (event) => release(event.code));
 window.addEventListener('blur', () => [...held.keys()].forEach(release));
 
 window.addEventListener('pointermove', (event) => {
-  if (scene !== 'play' || Characters.dragging) return; // 캐릭터를 끄는 중엔 베이스 줄을 안 튕김
+  if ((scene !== 'play' && !(scene === 'tutorial' && introStage === 'bass')) || Characters.dragging) return;
   syncBassRect();
   const events = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
   for (const point of events.length ? events : [event]) {

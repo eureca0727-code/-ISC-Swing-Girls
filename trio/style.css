@@ -38,6 +38,88 @@ body {
   background: #111a29;
 }
 
+/* Black-and-ivory cartoon intro. All lettering and cover geometry stay editable in CSS. */
+.intro-screen {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #171713;
+  background: #e9e4d4;
+  isolation: isolate;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='38' viewBox='0 0 32 38'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v9-4a3 3 0 0 1 6 0v4-2a3 3 0 0 1 6 0v10c0 9-5 14-12 14-5 0-7-4-10-8L2 23a3 3 0 0 1 5-4z' fill='white' stroke='%23171713' stroke-width='2'/%3E%3C/svg%3E") 8 5, pointer;
+  transition: opacity .8s ease, transform .8s cubic-bezier(.7,0,.2,1);
+}
+.intro-screen::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  opacity: .22; background: repeating-linear-gradient(0deg, transparent 0 3px, #24231f 4px 5px);
+  mix-blend-mode: multiply;
+}
+.intro-screen::after {
+  content: ""; position: absolute; z-index: -1; inset: 2.5%; border: 2px solid #272620;
+  border-radius: 4.5% / 6%; box-shadow: inset 0 0 0 5px #e9e4d4, inset 0 0 0 7px #272620;
+  pointer-events: none;
+}
+.intro-screen.is-title { animation: tv-on 1.35s steps(7, end) both; }
+.intro-tv { position: absolute; inset: 0; background: repeating-linear-gradient(0deg,#111 0 2px,#aaa 2px 3px,#222 3px 5px); opacity: 0; animation: static-burst .75s .12s steps(5,end) both; }
+.tv-flicker { position: absolute; inset: 0; background: #e9e4d4; animation: settle .8s .68s both; }
+.intro-content { display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.2vw,26px); animation: title-pop .55s .95s both; }
+.intro-logo { display:block; width:clamp(200px,42vw,510px); height:auto; filter:grayscale(1) sepia(.12) contrast(1.18); mix-blend-mode:multiply; }
+.cartoon-start { position:relative; padding:10px 42px 13px; color:#f4eedb; background:#171713; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #b7ad96; font:900 clamp(19px,3vw,31px)/1 Georgia,serif; font-style:italic; letter-spacing:.17em; transform:rotate(-3deg); cursor:inherit; transition:transform .16s,box-shadow .16s; }
+.cartoon-start:hover { transform:rotate(2deg) scale(1.09); box-shadow:7px 8px 0 #b7ad96; }
+.cartoon-start:active { transform:rotate(0) scale(.94, .84); box-shadow:2px 2px 0 #b7ad96; }
+.intro-mark { font:700 9px/1.2 Georgia,serif; letter-spacing:.32em; }
+.is-tutorial { background:#e9e4d4; }
+.tutorial-card { position:relative; display:flex; width:min(74%,660px); min-height:65%; flex-direction:column; align-items:center; justify-content:center; gap:clamp(6px,1.5vh,18px); padding:clamp(14px,3vw,34px); border:3px solid #211f1a; background:#f4eedb; box-shadow:9px 10px 0 #b9b19f; transform:rotate(-1deg); }
+.tutorial-card::before,.tutorial-card::after { content:"✦"; position:absolute; top:8%; font-size:clamp(17px,3vw,32px); }.tutorial-card::before{left:8%}.tutorial-card::after{right:8%}
+.tutorial-glyph { font:italic 900 clamp(28px,6vw,70px)/.8 Georgia,serif; }
+.tutorial-character { width:clamp(100px,22vw,220px); height:clamp(75px,20vh,190px); object-fit:contain; image-rendering:auto; filter:grayscale(1) contrast(1.1); animation:rubber 1s ease-in-out infinite alternate; }
+.tutorial-card strong { font:900 clamp(17px,3vw,29px)/1 Georgia,serif; letter-spacing:.2em; }
+.tutorial-art { min-height:34px; display:flex; align-items:center; gap:5px; font:900 clamp(17px,2.4vw,25px)/1 Georgia,serif; }
+.tutorial-art kbd { display:inline-grid; place-items:center; width:clamp(27px,4vw,42px); height:clamp(32px,5vh,48px); border:2px solid #201f19; border-radius:3px 3px 7px 7px; box-shadow:0 4px #201f19; font:900 17px Georgia,serif; }
+.tutorial-pulse { position:absolute; top:15%; right:16%; color:#b32620; font-size:clamp(22px,4vw,43px); animation:twinkle .7s steps(2,end) infinite; }
+.tutorial-skip { position:absolute; right:7%; bottom:7%; padding:6px 12px; border:1.5px solid #211f1a; border-radius:50%; background:transparent; color:#211f1a; font:900 11px Georgia,serif; letter-spacing:.12em; cursor:inherit; }
+.tutorial-card .camera-preview { width:min(38vw,250px); aspect-ratio:4/3; margin:0; border:2px solid #211f1a; filter:grayscale(1); }
+.tutorial-card .instrument-status { color:#211f1a; text-align:center; }
+.tutorial-card .bass-pad { width:min(70vw,500px); margin:0; background:#191915; border-color:#191915; }
+.step-bass .tutorial-card { width:min(82%,760px); }
+.step-bass .tutorial-character { width:clamp(80px,14vw,140px); height:clamp(58px,12vh,100px); }
+.is-hit .tutorial-card { animation:hit-pop .46s ease-out both; }
+.is-albums { align-content:center; gap:clamp(10px,2vh,22px); }
+.album-heading { font:900 clamp(19px,3.2vw,34px)/1 Georgia,serif; letter-spacing:.18em; transform:rotate(-2deg); }
+.album-pair { display:flex; justify-content:center; align-items:center; gap:clamp(14px,4vw,54px); width:100%; }
+.album-cover { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:min(34%,320px); aspect-ratio:1; padding:8% 6%; overflow:hidden; border:3px solid #171713; box-shadow:7px 8px #afa793; color:#171713; cursor:inherit; transition:transform .2s,box-shadow .2s; }
+.album-cover:hover { transform:translateY(-9px) rotate(-2deg) scale(1.035); box-shadow:10px 14px #afa793; }
+.album-cover i { font:italic 700 clamp(9px,1.4vw,15px) Georgia,serif; letter-spacing:.18em; }
+.album-cover b { font:900 clamp(19px,3.7vw,43px)/.88 Georgia,serif; letter-spacing:-.06em; text-align:center; }
+.album-cover small { font:700 clamp(7px,1vw,10px) Georgia,serif; letter-spacing:.12em; }
+.album-swing { background:#d8cfb6; }
+.album-swing::before { content:""; position:absolute; inset:17%; border:2px solid #171713; border-radius:50%; background:repeating-radial-gradient(circle,#171713 0 1px,transparent 2px 7px); opacity:.18; }
+.album-swing b { color:#a32822; text-shadow:2px 2px #e9e4d4; }
+.album-bebop { color:#f1e7cf; background:#183e49; }
+.album-bebop::before { content:""; position:absolute; width:40%; aspect-ratio:1; border:2px solid #e9d59a; border-radius:50%; top:18%; right:12%; background:radial-gradient(circle,#e9d59a 0 3%,transparent 4% 100%); box-shadow:0 0 0 8px #183e49,0 0 0 10px #e9d59a; }
+.album-bebop b { color:#e9d59a; z-index:1; text-shadow:2px 2px #183e49; }
+.is-exiting { opacity:0; transform:scale(.05); border-radius:50%; pointer-events:none; }
+@keyframes tv-on { 0%{transform:scaleY(.005);filter:brightness(5)} 35%{transform:scaleY(.015);filter:brightness(2)} 55%{transform:scaleY(1);filter:brightness(1.7)} 100%{transform:scale(1);filter:none} }
+@keyframes static-burst { 0%{opacity:.95} 100%{opacity:0} }
+@keyframes settle { 0%{opacity:0} 20%{opacity:1} 100%{opacity:1} }
+@keyframes title-pop { from{opacity:0;transform:scale(.8) rotate(-2deg)} to{opacity:1;transform:scale(1) rotate(0)} }
+@keyframes rubber { to{transform:scale(1.07,.93) rotate(2deg)} }
+@keyframes twinkle { 50%{transform:scale(.6) rotate(35deg);opacity:.35} }
+@keyframes hit-pop { 35%{transform:rotate(2deg) scale(1.1,.9)} 70%{transform:rotate(-1deg) scale(.98,1.04)} }
+@media (max-width:600px) {
+ .intro-screen::after { inset:3%; }
+ .tutorial-card { width:78%; min-height:58%; }
+ .album-pair { gap:9px; }
+ .album-cover { width:43%; padding:6% 4%; }
+ .album-cover b { font-size:clamp(15px,5vw,26px); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .intro-screen,.intro-screen * { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
+}
+
 #opening-art {
   display: block;
   width: 100%;
