@@ -103,15 +103,15 @@ function showTutorialStep(id) {
   introEl.className = `intro-screen is-tutorial step-${id}`;
   const names = { piano: 'PIANO', trumpet: 'TRUMPET', bass: 'BASS' };
   const prompts = {
-    piano: ['MAKE A JAZZ RIFF', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요. 두 손으로 네 번 연주해 보세요.'],
-    trumpet: ['MAKE THREE NOTES', 'Keep one fist by your mouth; open and close the other hand.', '두 손을 카메라에 보여주세요. 한 주먹은 입 앞에 대고, 다른 손은 쥐었다 펴며 불어요.'],
-    bass: ['PLUCK FOUR TIMES', 'Tap a string or swipe across the strings.', '베이스 줄을 탭하거나 위아래로 쓸어 네 번 튕겨 보세요.'],
+    piano: ['MAKE A JAZZ RIFF', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요.', '두 손으로 네 번 연주해 보세요.'],
+    trumpet: ['MAKE THREE NOTES', 'One fist by your mouth.<br>Open and close the other hand.', '두 손을 카메라에 보여주세요.', '한 주먹은 입 앞에 두고, 다른 손은 쥐었다 펴요.'],
+    bass: ['PLUCK FOUR TIMES', 'Tap or swipe across the strings.<br>Repeat four times.', '베이스 줄을 탭하거나 위아래로 쓸어 튕겨요.', '네 번 연주하면 다음으로 넘어갈 수 있어요.'],
   };
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">LESSON 0${['piano','trumpet','bass'].indexOf(id) + 1}</span>`
     + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
     + `<div class="tutorial-copy"><strong>${names[id]}</strong><span class="tutorial-instruction">${prompts[id][0]}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
-    + `<span class="tutorial-english">${prompts[id][1]}</span><span class="tutorial-korean">${prompts[id][2]}</span>`
+    + `<span class="tutorial-english">${prompts[id][1]}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
     + `<span class="tutorial-count">${tutorialHits[id]} / ${TUTORIAL_GOALS[id]}</span>`
     + '<div class="tutorial-actions"><button class="tutorial-skip" type="button">SKIP</button>'
     + '<button class="tutorial-next" type="button" disabled>NEXT <b>➜</b></button></div></div></div>';

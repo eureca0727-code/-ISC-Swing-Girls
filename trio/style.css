@@ -39,6 +39,7 @@ body {
 }
 #stage-shell.is-intro #opening-art,
 #stage-shell.is-intro #stage-frame { visibility:hidden; }
+#stage-shell.is-intro > :not(.intro-screen) { visibility:hidden; }
 
 /* Black-and-ivory cartoon intro. All lettering and cover geometry stay editable in CSS. */
 .intro-screen {
@@ -52,7 +53,7 @@ body {
   background: #e9e4d4;
   isolation: isolate;
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='38' viewBox='0 0 32 38'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v9-4a3 3 0 0 1 6 0v4-2a3 3 0 0 1 6 0v10c0 9-5 14-12 14-5 0-7-4-10-8L2 23a3 3 0 0 1 5-4z' fill='white' stroke='%23171713' stroke-width='2'/%3E%3C/svg%3E") 8 5, pointer;
-  transition: opacity .8s ease, transform .8s cubic-bezier(.7,0,.2,1);
+  transition: opacity .5s ease;
 }
 .intro-screen::before {
   content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
@@ -64,24 +65,25 @@ body {
   border-radius: 4.5% / 6%; box-shadow: inset 0 0 0 5px #e9e4d4, inset 0 0 0 7px #272620;
   pointer-events: none;
 }
-.intro-screen.is-title { animation: tv-on 1.35s steps(7, end) both; }
+.intro-screen.is-title { animation: tv-signal .55s ease-out both; }
 .intro-tv { position: absolute; inset: 0; background: repeating-linear-gradient(0deg,#111 0 2px,#aaa 2px 3px,#222 3px 5px); opacity: 0; animation: static-burst .75s .12s steps(5,end) both; }
 .tv-flicker { position: absolute; inset: 0; background: #e9e4d4; animation: settle .8s .68s both; }
 .intro-content { display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.2vw,26px); animation: title-pop .55s .95s both; }
 .intro-logo { display:block; width:clamp(200px,42vw,510px); height:auto; filter:grayscale(1) sepia(.12) contrast(1.18); mix-blend-mode:multiply; }
-.cartoon-start { position:relative; padding:10px 42px 13px; color:#f4eedb; background:#171713; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #b7ad96; font:900 clamp(19px,3vw,31px)/1 Georgia,serif; font-style:italic; letter-spacing:.17em; transform:rotate(-3deg); cursor:inherit; transition:transform .16s,box-shadow .16s; }
-.cartoon-start:hover { transform:rotate(2deg) scale(1.09); box-shadow:7px 8px 0 #b7ad96; }
-.cartoon-start:active { transform:rotate(0) scale(.94, .84); box-shadow:2px 2px 0 #b7ad96; }
+.cartoon-start { position:relative; padding:10px 42px 13px; color:#f4eedb; background:#171713; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #b7ad96; font:900 clamp(19px,3vw,31px)/1 Georgia,serif; font-style:italic; letter-spacing:.17em; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
+.cartoon-start:hover { background:#a52b22; box-shadow:5px 6px 0 #b7ad96; }
+.cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
 .intro-mark { font:700 9px/1.2 Georgia,serif; letter-spacing:.32em; }
 .is-tutorial { background:#e9e4d4; }
-.tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:3px solid #211f1a; border-radius:3% 2% 4% 2% / 2% 4% 2% 3%; background:#f4eedb; box-shadow:8px 9px 0 #b9b19f; transform:rotate(-.5deg); }
-.tutorial-card::before,.tutorial-card::after { content:"✦"; position:absolute; top:7%; font-size:clamp(17px,3vw,32px); }.tutorial-card::before{left:7%}.tutorial-card::after{right:7%}
+.tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:3px solid #211f1a; border-radius:3% 2% 4% 2% / 2% 4% 2% 3%; background:#f4eedb; box-shadow:8px 9px 0 #b9b19f; }
+.tutorial-card::before,.tutorial-card::after { position:absolute; top:6%; font-size:clamp(20px,3.2vw,36px); }.tutorial-card::before{content:"✦";left:6%;color:#d4452d}.tutorial-card::after{content:"♫";right:6%;color:#357d79}
 .tutorial-kicker { position:absolute; top:7%; left:50%; transform:translateX(-50%); font:italic 700 10px Georgia,serif; letter-spacing:.25em; }
 .tutorial-artwork { position:relative; display:grid; place-items:center; width:100%; min-height:clamp(220px,32vh,380px); }
-.tutorial-character { width:clamp(210px,27vw,390px); height:clamp(210px,34vh,390px); object-fit:contain; animation:rubber 1s ease-in-out infinite alternate; }
+.tutorial-artwork::before { content:""; position:absolute; inset:8%; border-radius:50%; background:repeating-conic-gradient(from 8deg,#e8c95e33 0 9deg,transparent 9deg 20deg); }
+.tutorial-character { position:relative; z-index:1; width:clamp(230px,29vw,420px); height:clamp(230px,37vh,420px); object-fit:contain; }
 .tutorial-copy { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.2vh,14px); min-width:0; text-align:center; }
 .tutorial-card strong { font:900 clamp(22px,3vw,34px)/1 Georgia,serif; letter-spacing:.16em; }
-.tutorial-instruction { color:#a52b22; font:italic 900 clamp(19px,2.3vw,29px)/1.05 Georgia,serif; letter-spacing:.005em; text-align:center; text-shadow:1px 1px #e5d7b9; transform:rotate(-1deg); }
+.tutorial-instruction { color:#a52b22; font:italic 900 clamp(19px,2.3vw,29px)/1.05 Georgia,serif; letter-spacing:.005em; text-align:center; text-shadow:1px 1px #e5d7b9; }
 .piano-map { display:grid; grid-template-columns:1fr 1fr; gap:9px; width:100%; }
 .piano-hand { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 5px; border:1.5px solid #302c22; border-radius:3% 2% 4% 2%; background:#e9e0cb; }
 .piano-hand b { margin-bottom:2px; color:#403a2f; font:900 clamp(8px,.9vw,11px) Georgia,serif; letter-spacing:.06em; }
@@ -89,18 +91,20 @@ body {
 .piano-hand kbd { display:inline-grid; place-items:center; width:clamp(20px,2vw,27px); height:clamp(23px,2.7vh,30px); border:1.5px solid #201f19; border-radius:2px 2px 5px 5px; background:#fff9e8; box-shadow:0 2px #201f19; font:900 clamp(10px,1vw,13px) Georgia,serif; }
 .tutorial-gesture { display:flex; align-items:center; justify-content:center; min-height:46px; color:#27241e; font:900 clamp(24px,3vw,38px)/1 Georgia,serif; }
 .tutorial-english { color:#39362e; font:italic 700 clamp(11px,1.2vw,14px)/1.35 Georgia,serif; letter-spacing:.03em; text-align:center; }
-.tutorial-korean { max-width:98%; color:#49443c; font:400 clamp(13px,1.25vw,16px)/1.55 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:.005em; text-align:center; }
+.tutorial-korean { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:100%; color:#49443c; font:400 clamp(13px,1.25vw,16px)/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:0; text-align:center; }
+.tutorial-korean span { display:block; max-width:100%; white-space:nowrap; }
 .tutorial-count { padding:3px 10px; border:1px solid #28251e; border-radius:48% 44% 49% 43%; color:#201f19; font:italic 800 13px Georgia,serif; letter-spacing:.1em; }
 .tutorial-actions { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:2px; }
-.tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#1c1b17; color:#f5efdc; box-shadow:3px 4px #aaa18e; font:italic 900 15px Georgia,serif; letter-spacing:.15em; transform:rotate(-2deg); cursor:inherit; transition:transform .15s,opacity .15s; }
-.tutorial-next:not(:disabled):hover { transform:rotate(2deg) scale(1.1); }
+.tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#1c1b17; color:#f5efdc; box-shadow:3px 4px #aaa18e; font:italic 900 15px Georgia,serif; letter-spacing:.15em; cursor:inherit; transition:background-color .15s,opacity .15s; }
+.tutorial-next:not(:disabled):hover { background:#a52b22; }
 .tutorial-next:disabled { opacity:.34; cursor:not-allowed; }
 .tutorial-skip { padding:6px 12px; border:1.5px solid #211f1a; border-radius:46% 52% 43% 49%; background:transparent; color:#211f1a; font:900 10px Georgia,serif; letter-spacing:.12em; cursor:inherit; }
 .tutorial-card .camera-preview { width:100%; max-width:400px; aspect-ratio:4/3; margin:0; border:3px solid #211f1a; border-radius:2% 3% 2% 4%; box-shadow:4px 5px #b9b19f; filter:grayscale(1); }
 .tutorial-card .instrument-status { color:#211f1a; text-align:center; }
 .step-trumpet .tutorial-card { width:min(94%,1160px); grid-template-columns:minmax(230px,.8fr) minmax(400px,1.3fr); }
-.step-trumpet .tutorial-artwork { grid-template-columns:minmax(120px,.8fr) minmax(230px,1.2fr); gap:clamp(8px,1.4vw,18px); }
-.step-trumpet .tutorial-character { width:100%; height:auto; max-height:clamp(200px,32vh,340px); }
+.step-trumpet .tutorial-artwork { display:flex; min-height:0; flex-direction:column; justify-content:center; gap:5px; }
+.step-trumpet .tutorial-character { width:min(100%,350px); height:clamp(190px,27vh,250px); }
+.step-trumpet .tutorial-artwork .camera-preview { width:min(100%,350px); max-width:350px; flex:none; }
 .tutorial-card .camera-preview { min-width:0; }
 .tutorial-card .camera-preview .hand-view { width:100%; height:100%; }
 .tutorial-card .instrument-status { color:#211f1a; text-align:center; font:400 13px/1.4 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
@@ -109,10 +113,10 @@ body {
 .is-hit .tutorial-card { animation:hit-pop .26s ease-out both; }
 .is-ready .tutorial-count { background:#1c1b17; color:#f5efdc; }
 .is-albums { align-content:center; gap:clamp(10px,2vh,22px); background:#d9d2bf; }
-.album-heading { padding:5px 20px 7px; border-bottom:2px solid #211f1a; font:italic 900 clamp(19px,3.2vw,34px)/1 Georgia,serif; letter-spacing:.12em; transform:rotate(-1.5deg); }
+.album-heading { padding:5px 20px 7px; border-bottom:2px solid #211f1a; font:italic 900 clamp(19px,3.2vw,34px)/1 Georgia,serif; letter-spacing:.12em; }
 .album-pair { display:flex; justify-content:center; align-items:center; gap:clamp(14px,4vw,54px); width:100%; }
 .album-cover { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:min(35%,330px); aspect-ratio:1; padding:5% 6%; overflow:hidden; border:3px solid #1c1b17; border-radius:1.5% 2.5% 1.2% 2%; box-shadow:6px 7px #8f8774; color:#1c1b17; cursor:inherit; transition:transform .2s,box-shadow .2s; }
-.album-cover:hover { transform:translateY(-7px) rotate(-1.5deg) scale(1.035); box-shadow:9px 12px #8f8774; }
+.album-cover:hover { box-shadow:8px 9px #8f8774; filter:brightness(1.06); }
 .album-topline { z-index:2; display:flex; width:100%; justify-content:space-between; font:900 clamp(7px,1vw,10px) Georgia,serif; letter-spacing:.12em; }
 .album-topline i { font-weight:400; }
 .album-art { position:absolute; inset:15% 9% 24%; display:grid; place-items:center; overflow:hidden; border:2px solid currentColor; border-radius:46% 51% 48% 52%; }
@@ -130,13 +134,12 @@ body {
 .album-bebop .album-art { background:#b6a47c; border-radius:50%; }
 .album-bebop .album-art img { filter:sepia(.25) drop-shadow(2px 3px 0 rgba(20,18,13,.4)); }
 .album-bebop b { color:#f2dfaa; }
-.is-exiting { opacity:0; transform:scale(.05); border-radius:50%; pointer-events:none; }
-@keyframes tv-on { 0%{transform:scaleY(.005);filter:brightness(5)} 35%{transform:scaleY(.015);filter:brightness(2)} 55%{transform:scaleY(1);filter:brightness(1.7)} 100%{transform:scale(1);filter:none} }
+.is-exiting { opacity:0; pointer-events:none; }
+@keyframes tv-signal { 0%{opacity:.45;filter:brightness(2)} 55%{opacity:1;filter:brightness(1.2)} 100%{opacity:1;filter:none} }
 @keyframes static-burst { 0%{opacity:.95} 100%{opacity:0} }
 @keyframes settle { 0%{opacity:0} 20%{opacity:1} 100%{opacity:1} }
-@keyframes title-pop { from{opacity:0;transform:scale(.8) rotate(-2deg)} to{opacity:1;transform:scale(1) rotate(0)} }
-@keyframes rubber { to{transform:scale(1.07,.93) rotate(2deg)} }
-@keyframes hit-pop { 35%{transform:rotate(2deg) scale(1.1,.9)} 70%{transform:rotate(-1deg) scale(.98,1.04)} }
+@keyframes title-pop { from{opacity:0} to{opacity:1} }
+@keyframes hit-pop { from{opacity:.85} to{opacity:1} }
 @media (max-width:600px) {
  .intro-screen::after { inset:3%; }
  .tutorial-card { display:flex; width:94%; min-height:92%; max-height:96%; flex-direction:column; gap:3px; padding:17px 11px 10px; overflow:auto; }
@@ -153,9 +156,9 @@ body {
  .piano-hand b { font-size:6px; }
  .piano-hand kbd { width:clamp(15px,4vw,20px); height:19px; font-size:9px; }
  .step-trumpet .tutorial-card { width:96%; }
- .step-trumpet .tutorial-artwork { height:clamp(72px,15vh,120px); grid-template-columns:75px minmax(0,1fr); }
- .step-trumpet .tutorial-character { width:75px; height:100%; }
- .tutorial-card .camera-preview { width:100%; max-width:none; }
+ .step-trumpet .tutorial-artwork { display:flex; height:auto; min-height:0; flex:1; flex-direction:column; gap:2px; }
+ .step-trumpet .tutorial-character { width:clamp(95px,35vw,150px); height:clamp(74px,12vh,100px); }
+ .tutorial-card .camera-preview { width:min(100%,210px); max-width:210px; }
  .tutorial-card .instrument-status { font-size:8px; }
  .tutorial-card .bass-pad { height:42px; }
  .tutorial-count { padding:2px 8px; font-size:10px; }
