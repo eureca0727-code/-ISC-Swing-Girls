@@ -70,7 +70,7 @@ body {
 .tv-flicker { position: absolute; inset: 0; background: #e9e4d4; animation: settle .8s .68s both; }
 .intro-content { display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.2vw,26px); animation: title-pop .55s .95s both; }
 .intro-logo { display:block; width:clamp(200px,42vw,510px); height:auto; filter:grayscale(1) sepia(.12) contrast(1.18); mix-blend-mode:multiply; }
-.cartoon-start { position:relative; padding:10px 42px 13px; color:#fff9e8; background:#3159d8; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #f1c52f; font:900 clamp(19px,3vw,31px)/1 "Lilita One",Georgia,serif; letter-spacing:.08em; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
+.cartoon-start { position:relative; padding:10px 42px 13px; color:#fff9e8; background:#3159d8; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #f1c52f; font:italic 900 clamp(21px,3.2vw,34px)/1 Georgia,serif; letter-spacing:-.035em; -webkit-text-stroke:1px #fff9e8; text-shadow:2px 2px #171713,-1px -1px #171713; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
 .cartoon-start:hover { background:#e84c3b; box-shadow:5px 6px 0 #f1c52f; }
 .cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
 .intro-mark { font:700 9px/1.2 Georgia,serif; letter-spacing:.32em; }
@@ -82,8 +82,9 @@ body {
 .tutorial-artwork::before { content:""; position:absolute; inset:8%; border-radius:50%; background:radial-gradient(#211f1a55 1px,transparent 1.5px) 0 0/8px 8px,repeating-conic-gradient(from 8deg,#f1c52f99 0 9deg,transparent 9deg 20deg); }
 .tutorial-character { position:relative; z-index:1; width:clamp(230px,29vw,420px); height:clamp(230px,37vh,420px); object-fit:contain; }
 .tutorial-copy { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.2vh,14px); min-width:0; text-align:center; }
-.tutorial-card strong { font:400 clamp(25px,3.2vw,38px)/1 "Lilita One",Georgia,serif; letter-spacing:.08em; text-shadow:1px 1px #f1c52f; }
-.tutorial-instruction { color:#3159d8; font:400 clamp(20px,2.5vw,31px)/1.05 "Lilita One",Georgia,serif; letter-spacing:.005em; text-align:center; text-shadow:1px 1px #e5d7b9; }
+.tutorial-card strong { position:relative; display:inline-block; color:#21100f; font:italic 900 clamp(25px,3.2vw,38px)/1 Georgia,serif; letter-spacing:-.045em; -webkit-text-stroke:.7px #21100f; text-shadow:2px 2px #f1c52f,3px 3px #3159d8; }
+.tutorial-card strong::after { content:""; position:absolute; height:4px; left:4%; right:-10%; bottom:-6px; border-radius:100% 15% 80% 20%; background:#21100f; transform:skewX(-28deg) rotate(-3deg); }
+.tutorial-instruction { color:#3159d8; font:italic 900 clamp(20px,2.5vw,31px)/1.05 Georgia,serif; letter-spacing:-.025em; -webkit-text-stroke:.45px #3159d8; text-align:center; text-shadow:1px 1px #f1c52f,2px 2px #e5d7b9; }
 .piano-map { display:grid; grid-template-columns:1fr 1fr; gap:9px; width:100%; }
 .piano-hand { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 5px; border:2px solid #302c22; border-radius:3% 2% 4% 2%; background:#f1c52f; box-shadow:3px 3px #3159d8; }
 .piano-hand b { margin-bottom:2px; color:#403a2f; font:900 clamp(8px,.9vw,11px) Georgia,serif; letter-spacing:.06em; }
@@ -95,7 +96,7 @@ body {
 .tutorial-korean span { display:block; max-width:100%; white-space:nowrap; }
 .tutorial-count { padding:3px 10px; border:1px solid #28251e; border-radius:48% 44% 49% 43%; color:#201f19; font:italic 800 13px Georgia,serif; letter-spacing:.1em; }
 .tutorial-actions { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:2px; }
-.tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#3159d8; color:#fff9e8; box-shadow:3px 4px #f1c52f; font:400 17px "Lilita One",Georgia,serif; letter-spacing:.08em; cursor:inherit; transition:background-color .15s,opacity .15s; }
+.tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#3159d8; color:#fff9e8; box-shadow:3px 4px #f1c52f; font:italic 900 17px Georgia,serif; letter-spacing:-.025em; -webkit-text-stroke:.45px #fff9e8; text-shadow:1px 1px #1c1b17; cursor:inherit; transition:background-color .15s,opacity .15s; }
 .tutorial-next:not(:disabled):hover { background:#e84c3b; }
 .tutorial-next:disabled { opacity:.34; cursor:not-allowed; }
 .tutorial-skip { padding:6px 12px; border:1.5px solid #211f1a; border-radius:46% 52% 43% 49%; background:transparent; color:#211f1a; font:900 10px Georgia,serif; letter-spacing:.12em; cursor:inherit; }
@@ -113,7 +114,7 @@ body {
 .is-hit .tutorial-card { animation:hit-pop .26s ease-out both; }
 .is-ready .tutorial-count { background:#1c1b17; color:#f5efdc; }
 .is-albums { align-content:center; gap:clamp(10px,2vh,22px); background:#d9d2bf; }
-.album-heading { padding:5px 20px 7px; border-bottom:3px solid #211f1a; font:400 clamp(22px,3.5vw,38px)/1 "Lilita One",Georgia,serif; letter-spacing:.08em; text-shadow:2px 2px #f1c52f; }
+.album-heading { position:relative; padding:5px 20px 9px; border-bottom:3px solid #211f1a; font:italic 900 clamp(22px,3.5vw,38px)/1 Georgia,serif; letter-spacing:-.035em; -webkit-text-stroke:.6px #211f1a; text-shadow:2px 2px #f1c52f,3px 3px #3159d8; }
 .album-pair { display:flex; justify-content:center; align-items:center; gap:clamp(14px,4vw,54px); width:100%; }
 .album-cover { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:min(35%,330px); aspect-ratio:1; padding:5% 6%; overflow:hidden; border:4px solid #1c1b17; border-radius:1.5% 2.5% 1.2% 2%; box-shadow:7px 8px #3159d8,10px 11px #f1c52f; color:#1c1b17; cursor:inherit; transition:filter .2s; }
 .album-cover:hover { box-shadow:8px 9px #8f8774; filter:brightness(1.06); }
@@ -122,7 +123,7 @@ body {
 .album-art { position:absolute; inset:15% 9% 24%; display:grid; place-items:center; overflow:hidden; border:2px solid currentColor; border-radius:46% 51% 48% 52%; }
 .album-art::before { content:""; position:absolute; inset:-5%; border:1px dashed currentColor; border-radius:50%; }
 .album-art img { width:90%; height:100%; object-fit:contain; filter:drop-shadow(2px 3px 0 rgba(20,18,13,.35)); }
-.album-cover b { z-index:1; position:absolute; bottom:19%; font:400 clamp(21px,3.7vw,41px)/.83 "Lilita One",Georgia,serif; letter-spacing:-.025em; text-align:center; text-shadow:1.5px 1px #f3e8ce,2.5px 2px currentColor; }
+.album-cover b { z-index:1; position:absolute; bottom:19%; font:italic 900 clamp(21px,3.7vw,41px)/.83 Georgia,serif; letter-spacing:-.06em; -webkit-text-stroke:.7px currentColor; text-align:center; text-shadow:1.5px 1px #f3e8ce,2.5px 2px currentColor; }
 .album-cover small { z-index:2; align-self:center; font:900 clamp(6px,.85vw,9px) Georgia,serif; letter-spacing:.12em; }
 .album-stamp { position:absolute; z-index:2; top:33%; right:5%; padding:4px 6px; border:1px solid currentColor; border-radius:50%; font:italic 900 clamp(7px,1vw,10px) Georgia,serif; transform:rotate(11deg); }
 .album-swing { background:#f1c52f; }
