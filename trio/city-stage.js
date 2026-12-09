@@ -18,7 +18,7 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
-    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=paired-windows');
+    this.litPanes = loadImage('assets/city/city-stage-lit.png?v=261209');
   },
 
   lightWindows(code, voiceCount, onset) {
@@ -32,7 +32,8 @@ const CityStage = {
 
   // 피아노 캐릭터가 도착한 건물의 창문을 모두 켬 (CITY_BUILDINGS 번호)
   lightBuilding(index, onset) {
-    const strike = { panes: CITY_BUILDINGS[index].panes, onset, released: Infinity };
+    const panes = CITY_LIGHT_FIXTURES.filter(f => f.building === index).flatMap(f => f.panes);
+    const strike = { panes, onset, released: Infinity };
     this.strikes.add(strike);
     this.requestFrame();
     return strike;
