@@ -20,7 +20,6 @@ const tutorialHits = { piano: 0, trumpet: 0, bass: 0 };
 const TUTORIAL_GOALS = { piano: 4, trumpet: 3, bass: 4 };
 const INTRO_LETTERING = {
   start: ['english-sheet.png', '27 18 385 136', 'START'],
-  picture: ['english-sheet.png', '410 17 370 140', 'A LITTLE JAZZ PICTURE'],
   lesson1: ['english-sheet.png', '809 17 280 126', 'LESSON 01'],
   lesson2: ['english-sheet.png', '1097 17 282 126', 'LESSON 02'],
   lesson3: ['english-sheet.png', '1385 17 278 126', 'LESSON 03'],
@@ -110,8 +109,7 @@ function buildIntro() {
   introEl.setAttribute('aria-label', '스윙착오 인트로');
   introEl.innerHTML = '<div class="intro-tv"><span class="tv-flicker"></span></div>'
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
-    + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button>`
-    + `<span class="intro-mark">${introLettering('picture')}</span></div>`;
+    + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
   document.getElementById('stage-shell').append(introEl);
 }
