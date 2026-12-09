@@ -77,11 +77,11 @@ body {
 .cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
 .is-tutorial { background:#e9e4d4; }
 .tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:4px solid #211f1a; border-radius:3% 2% 4% 2% / 2% 4% 2% 3%; background:#f4eedb; box-shadow:9px 10px 0 #3159d8,13px 14px 0 #f1c52f; }
-.tutorial-card::before,.tutorial-card::after { position:absolute; top:6%; font-size:clamp(20px,3.2vw,36px); }.tutorial-card::before{content:"✦";left:6%;color:#e84c3b;text-shadow:2px 2px #f1c52f}.tutorial-card::after{content:"✹";right:6%;color:#3159d8;text-shadow:2px 2px #f1c52f}
-.tutorial-kicker { position:absolute; top:4%; left:50%; width:clamp(100px,12vw,132px); transform:translateX(-50%); }
+.tutorial-card::before,.tutorial-card::after { position:absolute; top:6%; font-size:clamp(20px,3.2vw,36px); }.tutorial-card::before{display:none}.tutorial-card::after{content:"✹";right:6%;color:#3159d8;text-shadow:2px 2px #f1c52f}
+.tutorial-kicker { position:absolute; top:5%; left:4%; width:clamp(90px,10vw,118px); }
 .tutorial-kicker .lettering-sprite { width:100%; }
 .tutorial-artwork { position:relative; display:grid; place-items:center; width:100%; min-height:clamp(220px,32vh,380px); }
-.tutorial-artwork::before { content:""; position:absolute; inset:8%; border-radius:50%; background:radial-gradient(#211f1a55 1px,transparent 1.5px) 0 0/8px 8px,repeating-conic-gradient(from 8deg,#f1c52f99 0 9deg,transparent 9deg 20deg); }
+.tutorial-artwork::before { content:""; position:absolute; inset:8%; border-radius:42% 58% 53% 47%; background:radial-gradient(#211f1a55 1px,transparent 1.5px) 0 0/8px 8px; }
 .tutorial-character { position:relative; z-index:1; width:clamp(230px,29vw,420px); height:clamp(230px,37vh,420px); object-fit:contain; }
 .tutorial-copy { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.2vh,14px); min-width:0; text-align:center; }
 .tutorial-name { display:block; width:clamp(145px,19vw,215px); }
@@ -131,11 +131,11 @@ body {
 .album-cover small { display:block; max-width:100%; font:900 clamp(6px,.7vw,8px)/1.2 Georgia,serif; letter-spacing:.08em; text-align:center; white-space:nowrap; }
 .album-stamp { position:absolute; z-index:2; top:33%; right:5%; padding:4px 6px; border:1px solid currentColor; border-radius:50%; font:italic 900 clamp(7px,1vw,10px) Georgia,serif; transform:rotate(11deg); }
 .album-swing { background:#f1c52f; }
-.album-swing::before { background:radial-gradient(#171713 1px,transparent 1.5px) 0 0/7px 7px,repeating-conic-gradient(from 8deg at 50% 48%,#fff9e855 0 8deg,transparent 8deg 18deg); opacity:.55; }
+.album-swing::before { background:radial-gradient(#171713 1px,transparent 1.5px) 0 0/7px 7px; opacity:.35; }
 .album-swing .album-art { background:#e84c3b; }
 .album-swing .album-title { color:#e84c3b; }
 .album-bebop { color:#fff9e8; background:#3159d8; }
-.album-bebop::before { background:radial-gradient(#fff9e8 1px,transparent 1.5px) 0 0/8px 8px,repeating-conic-gradient(from 14deg at 50% 48%,#f1c52f55 0 7deg,transparent 7deg 16deg); opacity:.6; }
+.album-bebop::before { background:radial-gradient(#fff9e8 1px,transparent 1.5px) 0 0/8px 8px; opacity:.35; }
 .album-bebop .album-art { background:#f1c52f; border-radius:50%; }
 .album-bebop .album-art img { filter:drop-shadow(2px 3px 0 rgba(20,18,13,.4)); }
 .album-bebop .album-title { color:#f1c52f; }
