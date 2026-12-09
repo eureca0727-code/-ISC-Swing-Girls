@@ -459,6 +459,7 @@ body {
 
 /* ---------- 비밥 곡: 구간 안내 · 카운트 · 끝 ---------- */
 #song-cue {
+  display: none;
   position: absolute;
   left: 2%;
   top: 2.5%;
