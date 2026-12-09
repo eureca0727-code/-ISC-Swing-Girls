@@ -176,7 +176,7 @@ function advanceTutorial(id) {
 
 function introLettering(key) {
   const [file, viewBox, label] = INTRO_LETTERING[key];
-  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><image href="assets/lettering/${file}" x="0" y="0" width="1672" height="941" preserveAspectRatio="none"></image></svg>`;
+  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="1672" height="941" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
 }
 
 function finishIntro() {

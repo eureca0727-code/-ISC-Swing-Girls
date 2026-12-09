@@ -71,7 +71,7 @@ body {
 .tv-flicker { position: absolute; inset: 0; background: #e9e4d4; animation: settle .8s .68s both; }
 .intro-content { display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.2vw,26px); animation: title-pop .55s .95s both; }
 .intro-logo { display:block; width:clamp(200px,42vw,510px); height:auto; filter:grayscale(1) sepia(.12) contrast(1.18); mix-blend-mode:multiply; }
-.lettering-sprite { display:block; width:100%; height:auto; mix-blend-mode:multiply; pointer-events:none; user-select:none; }
+.lettering-sprite { display:block; width:100%; height:auto; pointer-events:none; user-select:none; }
 .cartoon-start { display:grid; place-items:center; width:clamp(145px,20vw,210px); padding:5px 12px; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; background:#f1c52f; box-shadow:5px 6px 0 #3159d8; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
 .cartoon-start:hover { background:#e84c3b; box-shadow:5px 6px 0 #f1c52f; }
 .cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
