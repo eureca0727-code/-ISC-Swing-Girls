@@ -160,6 +160,7 @@ const Trumpet = {
   gain: null,
   source: null,     // "samples" | "synth"
   playing: false,
+  distance: DIST_NEAR, // Continuous palm-length distance, including changes within one note.
   slot: -1,         // 지금 음 칸 (TRUMPET_SCALE 번호)
   cur: null,        // 지금 울리는 음 { note, time }
   onNote: null,     // 화면용: (note, time, level, legato)
@@ -212,8 +213,9 @@ const Trumpet = {
   // 손 상태가 바뀔 때마다 호출. two = 두 손이 다 보이나, d = 거리, level = 편 정도(0~1)
   update(two, d, level) {
     if (!this.source || Band.ended) return;
-    const on = two && (this.playing ? level > LEVEL_OFF : level > LEVEL_ON);
+    const on = two && Number.isFinite(d) && (this.playing ? level > LEVEL_OFF : level > LEVEL_ON);
     if (on) {
+      this.distance = d;
       this.gain.gain.rampTo(0.2 + 0.8 * level, 0.08);
       const slot = this.slotFor(d);
       if (!this.playing) this.blow(slot, level);

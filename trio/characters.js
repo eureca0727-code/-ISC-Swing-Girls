@@ -1,4 +1,4 @@
-// 무대 위 캐릭터 3명: 구역마다 한 명씩 (빌딩 = 피아노, 도로 = 베이스, 숲 = 트럼펫)
+// 타임스퀘어의 세 연주자 (빌딩 = 피아노, 도로 = 베이스, 앞쪽 인도 = 트럼펫)
 //   피아노·베이스: 평소엔 가만히 서 있다가, 친 순간 강세 동작을 한 번 재생
 //   트럼펫: 부는 동안에만 연주 동작을 반복하고(새로 불 때 강세), 안 불 때는 멈춰 있음
 //   피아노: 건반을 누를 때마다 다른 건물 옥상으로 폴짝 뛰어감 (CITY_BUILDINGS, window-atlas.js)
@@ -60,11 +60,6 @@ const Characters = {
     this.tip.className = 'character-tip';
     this.tip.hidden = true;
     parent.append(this.tip);
-    const loop = () => {
-      this.tick();
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
   },
 
   // 발끝 위치(spec.x, spec.y)에 맞춰 그림을 놓음
@@ -74,6 +69,9 @@ const Characters = {
     c.el.style.left = `${((x - size / 2) / CityStage.width) * 100}%`;
     c.el.style.top = `${((y - size * CHARACTER_FEET) / CityStage.height) * 100}%`;
     c.el.style.width = `${(size / CityStage.width) * 100}%`;
+    // Feet on the far side of the lane stay behind passing cars, including after a drag.
+    const laneY = TrafficRoad.atX(x / CITY_TO_SCENE).y * CITY_TO_SCENE;
+    c.el.classList.toggle('behind-traffic', y < laneY);
   },
 
   // 화면 좌표 → 무대 좌표 (1500 × 1000)

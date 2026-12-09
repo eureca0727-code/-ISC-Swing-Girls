@@ -1,4 +1,4 @@
-// Trio performance on a 3:2 Seoul riverside stage.
+// Trio performance on the 3:2 Times Square stage.
 // Audio timing remains in piano.js, audio.js, trumpet.js and bass.js.
 let scene = 'opening'; // opening -> loading -> play
 let statusMsg = '';
@@ -98,6 +98,7 @@ function buildStartUi() {
   startUi.append(startButton, startStatus);
   document.getElementById('play-ui').append(startUi);
   Characters.init(document.getElementById('stage-shell'));
+  requestAnimationFrame(animateStage);
   buildIntro();
   buildSongCue();
   chooseSong(song);
@@ -183,10 +184,17 @@ function introLettering(key) {
   return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
 }
 
+function animateStage(now) {
+  Characters.tick();
+  if (scene === 'play') Traffic.tick(now, Trumpet.playing && !songEnded, Trumpet.distance);
+  requestAnimationFrame(animateStage);
+}
+
 function finishIntro() {
   introEl.classList.add('is-exiting');
   setTimeout(() => { introEl.hidden = true; }, 900);
   scene = 'play';
+  Traffic.start();
   document.getElementById('stage-shell').classList.remove('is-intro');
   stageBassEl.append(bassPadEl);
   Band.pressTimes.length = 0;
@@ -327,7 +335,7 @@ function buildInstrumentPanels() {
 
   const cameraPanel = document.createElement('section');
   cameraPanel.className = 'instrument-panel camera-panel';
-  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>주먹 하나는 입에 · 두 손의 거리 = 음 높이 · 뻗은 손을 쥐면 소리 (꽉 쥘수록 크게)</p>';
+  cameraPanel.innerHTML = '<h2>TRUMPET</h2><p>한 주먹은 입에 대고 다른 손을 쥐어 연주해요. 꽉 쥘수록 소리가 커지고, 두 손을 벌릴수록 음이 높아지면서 차가 빨라져요.</p>';
   // 카메라 영상 + 손 트래킹(마디·노드)을 그리는 칸
   cameraView = document.createElement('div');
   cameraView.className = 'camera-preview';
