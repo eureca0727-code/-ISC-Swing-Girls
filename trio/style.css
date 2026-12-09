@@ -25,7 +25,7 @@ body {
   overflow-y: auto;
   background: var(--ui-bg);
   color: var(--ui-ink);
-  font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 #stage-shell {
@@ -50,6 +50,7 @@ body {
   place-items: center;
   overflow: hidden;
   color: #171713;
+  font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   background: #f4eedb;
   isolation: isolate;
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='38' viewBox='0 0 32 38'%3E%3Cpath d='M8 17V5a3 3 0 0 1 6 0v9-4a3 3 0 0 1 6 0v4-2a3 3 0 0 1 6 0v10c0 9-5 14-12 14-5 0-7-4-10-8L2 23a3 3 0 0 1 5-4z' fill='white' stroke='%23171713' stroke-width='2'/%3E%3C/svg%3E") 8 5, pointer;
