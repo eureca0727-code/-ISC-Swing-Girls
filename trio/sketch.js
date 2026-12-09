@@ -18,6 +18,24 @@ let startUi, startButton, startStatus, playPanels;
 let introEl, introStage = 'title';
 const tutorialHits = { piano: 0, trumpet: 0, bass: 0 };
 const TUTORIAL_GOALS = { piano: 4, trumpet: 3, bass: 4 };
+const INTRO_LETTERING = {
+  start: ['english-sheet.png', '27 18 385 136', 'START'],
+  picture: ['english-sheet.png', '410 17 370 140', 'A LITTLE JAZZ PICTURE'],
+  lesson1: ['english-sheet.png', '809 17 280 126', 'LESSON 01'],
+  lesson2: ['english-sheet.png', '1097 17 282 126', 'LESSON 02'],
+  lesson3: ['english-sheet.png', '1385 17 278 126', 'LESSON 03'],
+  piano: ['english-sheet.png', '46 193 286 110', 'PIANO'],
+  trumpet: ['english-sheet.png', '382 185 350 116', 'TRUMPET'],
+  bass: ['english-sheet.png', '750 184 290 116', 'BASS'],
+  riff: ['english-sheet.png', '1075 171 292 124', 'MAKE A JAZZ RIFF'],
+  notes: ['english-sheet.png', '1380 170 286 126', 'MAKE THREE NOTES'],
+  pluck: ['english-sheet.png', '25 333 292 115', 'PLUCK FOUR TIMES'],
+  skip: ['english-sheet.png', '34 630 222 100', 'SKIP'],
+  next: ['english-sheet.png', '307 630 290 100', 'NEXT'],
+  choose: ['english-sheet.png', '668 610 430 138', 'CHOOSE YOUR RECORD'],
+  swing: ['english-sheet.png', '44 762 470 104', 'SWING TIME'],
+  bebop: ['english-sheet.png', '1154 754 492 120', 'BEBOP JAM'],
+};
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
 const bassWheelCells = [];
@@ -92,8 +110,8 @@ function buildIntro() {
   introEl.setAttribute('aria-label', '스윙착오 인트로');
   introEl.innerHTML = '<div class="intro-tv"><span class="tv-flicker"></span></div>'
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
-    + '<button class="cartoon-start" type="button" aria-label="시작">START</button>'
-    + '<span class="intro-mark">A LITTLE JAZZ PICTURE</span></div>';
+    + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button>`
+    + `<span class="intro-mark">${introLettering('picture')}</span></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
   document.getElementById('stage-shell').append(introEl);
 }
@@ -101,20 +119,21 @@ function buildIntro() {
 function showTutorialStep(id) {
   introStage = id;
   introEl.className = `intro-screen is-tutorial step-${id}`;
-  const names = { piano: 'PIANO', trumpet: 'TRUMPET', bass: 'BASS' };
+  const names = { piano: 'piano', trumpet: 'trumpet', bass: 'bass' };
+  const lessons = { piano: 'lesson1', trumpet: 'lesson2', bass: 'lesson3' };
   const prompts = {
-    piano: ['MAKE A JAZZ RIFF', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요.', '두 손으로 네 번 연주해 보세요.'],
-    trumpet: ['MAKE THREE NOTES', 'One fist by your mouth.<br>Open and close the other hand.', '두 손을 카메라에 보여주세요.', '한 주먹은 입 앞에 두고, 다른 손은 쥐었다 펴요.'],
-    bass: ['PLUCK FOUR TIMES', 'Tap or swipe across the strings.<br>Repeat four times.', '베이스 줄을 탭하거나 위아래로 쓸어 튕겨요.', '네 번 연주하면 다음으로 넘어갈 수 있어요.'],
+    piano: ['riff', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요.', '두 손으로 네 번 연주해 보세요.'],
+    trumpet: ['notes', 'One fist by your mouth.<br>Open and close the other hand.', '두 손을 카메라에 보여주세요.', '한 주먹은 입 앞에 두고, 다른 손은 쥐었다 펴요.'],
+    bass: ['pluck', 'Tap or swipe across the strings.<br>Repeat four times.', '베이스 줄을 탭하거나 위아래로 쓸어 튕겨요.', '네 번 연주하면 다음으로 넘어갈 수 있어요.'],
   };
-  introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">LESSON 0${['piano','trumpet','bass'].indexOf(id) + 1}</span>`
+  introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">${introLettering(lessons[id])}</span>`
     + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
-    + `<div class="tutorial-copy"><strong>${names[id]}</strong><span class="tutorial-instruction">${prompts[id][0]}</span>`
+    + `<div class="tutorial-copy"><span class="tutorial-name">${introLettering(names[id])}</span><span class="tutorial-instruction">${introLettering(prompts[id][0])}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
     + `<span class="tutorial-english">${prompts[id][1]}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
     + `<span class="tutorial-count">${tutorialHits[id]} / ${TUTORIAL_GOALS[id]}</span>`
-    + '<div class="tutorial-actions"><button class="tutorial-skip" type="button">SKIP</button>'
-    + '<button class="tutorial-next" type="button" disabled>NEXT <b>➜</b></button></div></div></div>';
+    + `<div class="tutorial-actions"><button class="tutorial-skip" type="button" aria-label="건너뛰기">${introLettering('skip')}</button>`
+    + `<button class="tutorial-next" type="button" aria-label="다음" disabled>${introLettering('next')}</button></div></div></div>`;
   const card = introEl.querySelector('.tutorial-card');
   const artwork = card.querySelector('.tutorial-artwork');
   const copy = card.querySelector('.tutorial-copy');
@@ -141,10 +160,10 @@ function advanceTutorial(id) {
   introEl.className = 'intro-screen is-albums';
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.append(bassPadEl);
-  introEl.innerHTML = '<div class="album-heading">CHOOSE YOUR RECORD</div><div class="album-pair">'
-    + '<button class="album-cover album-swing" data-song="swing"><span class="album-topline"><b>SIDE A · SWING</b><i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><b class="album-title">SWING<br>TIME</b><small>VOL. 01 · THE FIRST SET</small></button>'
-    + '<button class="album-cover album-bebop" data-song="bebop"><span class="album-topline"><b>SIDE B · BEBOP</b><i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><b class="album-title">BEBOP<br>JAM</b><small>VOL. 02 · LATE NIGHT</small></button>'
-    + '</div><button class="tutorial-skip replay-tutorial" type="button">↺</button>';
+  introEl.innerHTML = `<div class="album-heading">${introLettering('choose')}</div><div class="album-pair">`
+    + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><span class="album-title">${introLettering('swing')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
+    + `<button class="album-cover album-bebop" data-song="bebop" aria-label="비밥 앨범 선택"><span class="album-topline">SIDE B · BEBOP <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><span class="album-title">${introLettering('bebop')}</span><small>VOL. 02 · LATE NIGHT</small></button>`
+    + '</div><button class="tutorial-skip replay-tutorial" type="button" aria-label="튜토리얼 다시 보기">↺</button>';
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
     finishIntro();
@@ -153,6 +172,11 @@ function advanceTutorial(id) {
     tutorialHits.piano = tutorialHits.trumpet = tutorialHits.bass = 0;
     showTutorialStep('piano');
   });
+}
+
+function introLettering(key) {
+  const [file, viewBox, label] = INTRO_LETTERING[key];
+  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><image href="assets/lettering/${file}" x="0" y="0" width="1672" height="941" preserveAspectRatio="none"></image></svg>`;
 }
 
 function finishIntro() {

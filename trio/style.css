@@ -71,21 +71,23 @@ body {
 .tv-flicker { position: absolute; inset: 0; background: #e9e4d4; animation: settle .8s .68s both; }
 .intro-content { display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2.2vw,26px); animation: title-pop .55s .95s both; }
 .intro-logo { display:block; width:clamp(200px,42vw,510px); height:auto; filter:grayscale(1) sepia(.12) contrast(1.18); mix-blend-mode:multiply; }
-.cartoon-start { position:relative; padding:10px 42px 13px; color:#fff9e8; background:#3159d8; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; box-shadow:5px 6px 0 #f1c52f; font:italic 900 clamp(21px,3.2vw,34px)/1 Georgia,serif; letter-spacing:-.035em; -webkit-text-stroke:1px #fff9e8; text-shadow:2px 2px #171713,-1px -1px #171713; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
+.lettering-sprite { display:block; width:100%; height:auto; mix-blend-mode:multiply; pointer-events:none; user-select:none; }
+.cartoon-start { display:grid; place-items:center; width:clamp(145px,20vw,210px); padding:5px 12px; border:3px solid #171713; border-radius:48% 44% 47% 42% / 42% 47% 43% 50%; background:#f1c52f; box-shadow:5px 6px 0 #3159d8; cursor:inherit; transition:background-color .16s,box-shadow .16s; }
 .cartoon-start:hover { background:#e84c3b; box-shadow:5px 6px 0 #f1c52f; }
 .cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
-.intro-mark { font:700 9px/1.2 Georgia,serif; letter-spacing:.32em; }
+.intro-mark { display:block; width:clamp(115px,16vw,180px); }
+.intro-mark .lettering-sprite { width:100%; }
 .is-tutorial { background:#e9e4d4; }
 .tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:4px solid #211f1a; border-radius:3% 2% 4% 2% / 2% 4% 2% 3%; background:#f4eedb; box-shadow:9px 10px 0 #3159d8,13px 14px 0 #f1c52f; }
 .tutorial-card::before,.tutorial-card::after { position:absolute; top:6%; font-size:clamp(20px,3.2vw,36px); }.tutorial-card::before{content:"✦";left:6%;color:#e84c3b;text-shadow:2px 2px #f1c52f}.tutorial-card::after{content:"✹";right:6%;color:#3159d8;text-shadow:2px 2px #f1c52f}
-.tutorial-kicker { position:absolute; top:7%; left:50%; transform:translateX(-50%); font:italic 700 10px Georgia,serif; letter-spacing:.25em; }
+.tutorial-kicker { position:absolute; top:4%; left:50%; width:clamp(100px,12vw,132px); transform:translateX(-50%); }
+.tutorial-kicker .lettering-sprite { width:100%; }
 .tutorial-artwork { position:relative; display:grid; place-items:center; width:100%; min-height:clamp(220px,32vh,380px); }
 .tutorial-artwork::before { content:""; position:absolute; inset:8%; border-radius:50%; background:radial-gradient(#211f1a55 1px,transparent 1.5px) 0 0/8px 8px,repeating-conic-gradient(from 8deg,#f1c52f99 0 9deg,transparent 9deg 20deg); }
 .tutorial-character { position:relative; z-index:1; width:clamp(230px,29vw,420px); height:clamp(230px,37vh,420px); object-fit:contain; }
 .tutorial-copy { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.2vh,14px); min-width:0; text-align:center; }
-.tutorial-card strong { position:relative; display:inline-block; color:#21100f; font:italic 900 clamp(25px,3.2vw,38px)/1 Georgia,serif; letter-spacing:-.045em; -webkit-text-stroke:.7px #21100f; text-shadow:2px 2px #f1c52f,3px 3px #3159d8; }
-.tutorial-card strong::after { content:""; position:absolute; height:4px; left:4%; right:-10%; bottom:-6px; border-radius:100% 15% 80% 20%; background:#21100f; transform:skewX(-28deg) rotate(-3deg); }
-.tutorial-instruction { color:#3159d8; font:italic 900 clamp(20px,2.5vw,31px)/1.05 Georgia,serif; letter-spacing:-.025em; -webkit-text-stroke:.45px #3159d8; text-align:center; text-shadow:1px 1px #f1c52f,2px 2px #e5d7b9; }
+.tutorial-name { display:block; width:clamp(145px,19vw,215px); }
+.tutorial-instruction { display:block; width:clamp(160px,22vw,245px); }
 .piano-map { display:grid; grid-template-columns:1fr 1fr; gap:9px; width:100%; }
 .piano-hand { display:flex; flex-direction:column; align-items:center; gap:4px; padding:7px 5px; border:2px solid #302c22; border-radius:3% 2% 4% 2%; background:#f1c52f; box-shadow:3px 3px #3159d8; }
 .piano-hand b { margin-bottom:2px; color:#403a2f; font:900 clamp(8px,.9vw,11px) Georgia,serif; letter-spacing:.06em; }
@@ -97,10 +99,10 @@ body {
 .tutorial-korean span { display:block; max-width:100%; white-space:nowrap; }
 .tutorial-count { padding:3px 10px; border:1px solid #28251e; border-radius:48% 44% 49% 43%; color:#201f19; font:italic 800 13px Georgia,serif; letter-spacing:.1em; }
 .tutorial-actions { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:2px; }
-.tutorial-next { padding:8px 16px 9px 19px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#3159d8; color:#fff9e8; box-shadow:3px 4px #f1c52f; font:italic 900 17px Georgia,serif; letter-spacing:-.025em; -webkit-text-stroke:.45px #fff9e8; text-shadow:1px 1px #1c1b17; cursor:inherit; transition:background-color .15s,opacity .15s; }
+.tutorial-next { width:96px; padding:5px 8px; border:2px solid #1c1b17; border-radius:44% 48% 43% 50%; background:#f1c52f; box-shadow:3px 4px #3159d8; cursor:inherit; transition:background-color .15s,opacity .15s; }
 .tutorial-next:not(:disabled):hover { background:#e84c3b; }
 .tutorial-next:disabled { opacity:.34; cursor:not-allowed; }
-.tutorial-skip { padding:6px 12px; border:1.5px solid #211f1a; border-radius:46% 52% 43% 49%; background:transparent; color:#211f1a; font:900 10px Georgia,serif; letter-spacing:.12em; cursor:inherit; }
+.tutorial-skip { width:70px; padding:4px 8px; border:1.5px solid #211f1a; border-radius:46% 52% 43% 49%; background:#fff9e8; cursor:inherit; }
 .tutorial-card .camera-preview { width:100%; max-width:400px; aspect-ratio:4/3; margin:0; border:3px solid #211f1a; border-radius:2% 3% 2% 4%; box-shadow:4px 5px #b9b19f; filter:grayscale(1); }
 .tutorial-card .instrument-status { color:#211f1a; text-align:center; }
 .step-trumpet .tutorial-card { width:min(94%,1160px); grid-template-columns:minmax(230px,.8fr) minmax(400px,1.3fr); }
@@ -115,7 +117,7 @@ body {
 .is-hit .tutorial-card { animation:hit-pop .26s ease-out both; }
 .is-ready .tutorial-count { background:#1c1b17; color:#f5efdc; }
 .is-albums { align-content:center; gap:clamp(8px,1.5vh,16px); padding:5% 3%; background:#f4eedb; }
-.album-heading { position:relative; padding:5px 20px 9px; border-bottom:3px solid #211f1a; font:italic 900 clamp(22px,3.5vw,38px)/1 Georgia,serif; letter-spacing:-.035em; -webkit-text-stroke:.6px #211f1a; text-shadow:2px 2px #f1c52f,3px 3px #3159d8; }
+.album-heading { width:min(48%,340px); }
 .album-pair { display:flex; justify-content:center; align-items:stretch; gap:clamp(12px,3vw,38px); width:100%; }
 .album-cover { position:relative; isolation:isolate; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; justify-items:center; align-items:center; gap:clamp(5px,1vw,10px); width:min(36%,330px); aspect-ratio:1; padding:clamp(10px,2vw,20px); overflow:hidden; border:4px solid #1c1b17; border-radius:2%; box-shadow:7px 8px #3159d8,10px 11px #f1c52f; color:#1c1b17; cursor:inherit; transition:filter .2s; }
 .album-cover::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; }
@@ -126,7 +128,7 @@ body {
 .album-art { position:relative; display:grid; place-items:center; width:auto; max-width:82%; height:100%; min-height:0; aspect-ratio:1; overflow:hidden; border:3px solid currentColor; border-radius:46% 51% 48% 52%; box-shadow:4px 4px #211f1a; }
 .album-art::before { content:""; position:absolute; inset:-5%; border:1px dashed currentColor; border-radius:50%; }
 .album-art img { width:92%; height:92%; object-fit:contain; filter:drop-shadow(2px 3px 0 rgba(20,18,13,.35)); }
-.album-title { display:block; color:inherit; font:italic 900 clamp(17px,2.6vw,29px)/.82 Georgia,serif; letter-spacing:-.06em; -webkit-text-stroke:.5px currentColor; text-align:center; text-shadow:1px 1px #fff4d0,2px 2px currentColor; }
+.album-title { display:block; width:min(88%,260px); padding:2px 4px; border:2px solid #211f1a; background:#fff9e8; box-shadow:3px 3px #e84c3b; }
 .album-cover small { display:block; max-width:100%; font:900 clamp(6px,.7vw,8px)/1.2 Georgia,serif; letter-spacing:.08em; text-align:center; white-space:nowrap; }
 .album-stamp { position:absolute; z-index:2; top:33%; right:5%; padding:4px 6px; border:1px solid currentColor; border-radius:50%; font:italic 900 clamp(7px,1vw,10px) Georgia,serif; transform:rotate(11deg); }
 .album-swing { background:#f1c52f; }
@@ -151,8 +153,8 @@ body {
  .tutorial-artwork { min-height:0; height:clamp(62px,12vh,100px); }
  .tutorial-character { width:clamp(82px,23vw,130px); height:100%; }
  .tutorial-copy { gap:4px; width:100%; }
- .tutorial-card strong { font-size:20px; }
- .tutorial-instruction { font-size:clamp(14px,4vw,19px); }
+ .tutorial-name { width:clamp(108px,30vw,138px); }
+ .tutorial-instruction { width:clamp(140px,50vw,184px); }
  .tutorial-english { font-size:9px; }
  .tutorial-korean { font-size:11px; }
  .piano-map { gap:4px; }
@@ -167,15 +169,16 @@ body {
  .tutorial-card .bass-pad { height:42px; }
  .tutorial-count { padding:2px 8px; font-size:10px; }
  .tutorial-actions { width:100%; }
- .tutorial-next { padding:5px 10px; font-size:12px; }
- .tutorial-skip { padding:4px 8px; font-size:8px; }
+ .tutorial-next { width:78px; padding:4px 6px; }
+ .tutorial-skip { width:60px; padding:3px 6px; }
+ .album-heading { width:72%; }
  .album-pair { gap:9px; }
  .is-albums { gap:8px; padding:5% 2%; }
  .album-pair { gap:8px; }
  .album-cover { width:47%; aspect-ratio:.88; padding:7px 6px; gap:5px; border-width:3px; box-shadow:5px 6px #3159d8,7px 8px #f1c52f; }
  .album-topline { font-size:clamp(6px,1.7vw,8px); }
  .album-art { max-width:88%; border-width:2px; }
- .album-title { font-size:clamp(15px,4.4vw,23px); }
+ .album-title { width:90%; padding:1px 2px; border-width:1.5px; }
  .album-cover small { font-size:clamp(5px,1.4vw,7px); letter-spacing:.02em; }
 }
 @media (prefers-reduced-motion: reduce) {
