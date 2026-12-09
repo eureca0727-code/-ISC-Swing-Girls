@@ -40,8 +40,11 @@ const Hand = {
   level: 0,        // 덜 쥔 손의 쥔 정도 (0 = 폄, 1 = 꽉 쥠) = 소리 크기
   lost: 0,
   onUpdate: null,
+  generation: 0,
 
   async start(onUpdate) {
+    if (this.el) return;
+    const generation = ++this.generation;
     this.onUpdate = onUpdate;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       this.status = "이 브라우저에서는 카메라를 쓸 수 없어요";
@@ -53,6 +56,10 @@ const Hand = {
         video: { width: 640, height: 480, facingMode: "user" },
         audio: false,
       });
+      if (generation !== this.generation) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const el = document.createElement("video");
       el.muted = true;
       el.playsInline = true;
@@ -60,6 +67,11 @@ const Hand = {
       el.style.cssText = "position:fixed;left:-9999px;top:0;";
       document.body.appendChild(el);
       await el.play();
+      if (generation !== this.generation) {
+        stream.getTracks().forEach((track) => track.stop());
+        el.remove();
+        return;
+      }
       // 손 인식 라이브러리는 video의 width/height 속성을 읽음
       el.width = el.videoWidth;
       el.height = el.videoHeight;
@@ -77,13 +89,36 @@ const Hand = {
     }
     if (typeof ml5 === "undefined") {
       this.status = "손 인식 라이브러리를 불러오지 못했어요 (인터넷 확인)";
+      this.stop();
       return;
     }
     this.status = "손 인식 모델 불러오는 중…";
     this.model = ml5.handPose({ maxHands: 2 }, () => {
+      if (generation !== this.generation) return;
       this.status = "카메라에 두 주먹을 보여주세요";
       this.model.detectStart(this.el, (results) => this.onResults(results));
     });
+  },
+
+  stop() {
+    this.generation++;
+    this.onUpdate = null;
+    if (this.model && typeof this.model.detectStop === "function") {
+      try { this.model.detectStop(); } catch (err) { console.warn("손 인식 중지 오류:", err); }
+    }
+    this.model = null;
+    if (this.el) {
+      const stream = this.el.srcObject;
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      this.el.pause();
+      this.el.remove();
+      this.el = null;
+    }
+    this.hands = [];
+    this.two = false;
+    this.dist = 0;
+    this.level = 0;
+    this.lost = 0;
   },
 
   onResults(results) {

@@ -26,14 +26,15 @@ const INTRO_LETTERING = {
   piano: ['english-sheet.png', '46 193 286 110', 'PIANO'],
   trumpet: ['english-sheet.png', '382 185 350 116', 'TRUMPET'],
   bass: ['english-sheet.png', '750 184 290 116', 'BASS'],
-  riff: ['updated-phrases.png', '620 28 570 130', 'MAKE A JAZZ RIFF', 1800, 1080],
-  notes: ['updated-phrases.png', '630 382 540 140', 'MAKE THREE NOTES', 1800, 1080],
-  pluck: ['updated-phrases.png', '600 570 610 125', 'PLUCK FOUR TIMES', 1800, 1080],
+  riff: ['updated-phrases.png', '45 325 350 75', 'MAKE A JAZZ RIFF', 2172, 724],
+  playEither: ['updated-phrases.png', '410 320 500 76', 'Play four notes with either hand.', 2172, 724],
+  notes: ['updated-phrases.png', '930 322 315 75', 'MAKE THREE NOTES', 2172, 724],
+  pluck: ['updated-phrases.png', '1264 322 328 75', 'PLUCK FOUR TIMES', 2172, 724],
   skip: ['english-sheet.png', '34 630 222 100', 'SKIP'],
   next: ['english-sheet.png', '307 630 290 100', 'NEXT'],
   choose: ['english-sheet.png', '668 610 430 138', 'CHOOSE YOUR RECORD'],
-  swing: ['updated-phrases.png', '625 747 550 125', 'SWING TIME', 1800, 1080],
-  bebop: ['updated-phrases.png', '650 929 510 127', 'BEBOP JAM', 1800, 1080],
+  swing: ['updated-phrases.png', '1600 320 272 78', 'SWING TIME', 2172, 724],
+  bebop: ['updated-phrases.png', '1880 320 285 78', 'BEBOP JAM', 2172, 724],
 };
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
@@ -42,6 +43,92 @@ const held = new Map(); // Physical key → sounding notes, scheduled onset and 
 const chordByCode = Object.fromEntries(CHORD_KEYS.map((key) => [key.code, key]));
 const melodyByCode = Object.fromEntries(MELODY_KEYS.map((key) => [key.code, key]));
 const demoMode = new URLSearchParams(location.search).has('demo');
+let trumpetInputAllowed = false;
+let trumpetStartPending = false;
+let trumpetTabLockRelease = null;
+let trumpetLockPending = null;
+
+async function acquireTrumpetTabLock() {
+  if (trumpetTabLockRelease) return true;
+  if (trumpetLockPending) return trumpetLockPending;
+  if (!navigator.locks || !navigator.locks.request) return false;
+  trumpetLockPending = new Promise((resolve) => {
+    let resolved = false;
+    const finish = (value) => {
+      if (resolved) return;
+      resolved = true;
+      resolve(value);
+    };
+    navigator.locks.request('swing-girls-trumpet-input', { mode: 'exclusive', ifAvailable: true }, async (lock) => {
+      if (!lock) return finish(false);
+      let release;
+      const held = new Promise((done) => { release = done; });
+      trumpetTabLockRelease = release;
+      finish(true);
+      await held;
+      if (trumpetTabLockRelease === release) trumpetTabLockRelease = null;
+    }).catch(() => finish(false));
+  });
+  const granted = await trumpetLockPending;
+  trumpetLockPending = null;
+  return granted;
+}
+
+function releaseTrumpetTabLock() {
+  const release = trumpetTabLockRelease;
+  trumpetTabLockRelease = null;
+  if (release) release();
+}
+
+async function startTrumpetInput() {
+  if (trumpetInputAllowed || trumpetStartPending || !['tutorial', 'play'].includes(scene)) return;
+  trumpetStartPending = true;
+  try {
+    const granted = await acquireTrumpetTabLock();
+    if (!granted) {
+      Hand.status = '다른 창에서 트럼펫을 사용 중이에요';
+      if (cameraStatus) cameraStatus.textContent = Hand.status;
+      return;
+    }
+    if (document.hidden || !document.hasFocus()) {
+      releaseTrumpetTabLock();
+      return;
+    }
+    trumpetInputAllowed = true;
+    if (demoMode) return;
+    await Hand.start((hand) => {
+      if (!trumpetInputAllowed || document.hidden || !document.hasFocus()) {
+        if (Trumpet.playing) Trumpet.stop();
+        return;
+      }
+      Trumpet.update(hand.two, hand.dist, hand.level);
+    });
+    if (document.hidden || !document.hasFocus()) stopTrumpetInput();
+    else if (!Hand.el) {
+      trumpetInputAllowed = false;
+      releaseTrumpetTabLock();
+    }
+  } finally {
+    trumpetStartPending = false;
+  }
+}
+
+function stopTrumpetInput() {
+  if (!trumpetInputAllowed) return;
+  trumpetInputAllowed = false;
+  if (Trumpet.playing) Trumpet.stop();
+  Hand.stop();
+  releaseTrumpetTabLock();
+}
+
+function syncTrumpetWindow() {
+  if (document.hidden || !document.hasFocus()) stopTrumpetInput();
+  else if (scene === 'tutorial' || scene === 'play') startTrumpetInput();
+}
+
+document.addEventListener('visibilitychange', syncTrumpetWindow);
+window.addEventListener('focus', syncTrumpetWindow);
+window.addEventListener('blur', stopTrumpetInput);
 
 function preload() {
   CityStage.preload();
@@ -129,7 +216,7 @@ function showTutorialStep(id) {
   const englishPrompt = prompts[id][1] === 'playEither' ? introLettering('playEither') : prompts[id][1];
   const englishClass = prompts[id][1] === 'playEither' ? 'tutorial-english tutorial-english-lettering' : 'tutorial-english';
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">${introLettering(lessons[id])}</span>`
-    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
+    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/album-characters/${id === 'trumpet' ? 'trumpet-girl' : id === 'piano' ? 'piano-boy' : 'bass-boy'}.png" alt=""></div>`
     + `<div class="tutorial-copy"><span class="tutorial-name">${introLettering(names[id])}</span><span class="tutorial-instruction">${introLettering(prompts[id][0])}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
     + `<span class="${englishClass}">${englishPrompt}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
@@ -163,8 +250,8 @@ function advanceTutorial(id) {
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.querySelector('.bass-side').before(bassPadEl);
   introEl.innerHTML = `<div class="album-heading">${introLettering('choose')}</div><div class="album-pair">`
-    + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><span class="album-title">${introLettering('swing')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
-    + `<button class="album-cover album-bebop" data-song="bebop" aria-label="비밥 앨범 선택"><span class="album-topline">SIDE B · BEBOP <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><span class="album-title">${introLettering('bebop')}</span><small>VOL. 02 · LATE NIGHT</small></button>`
+    + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/album-characters/piano-boy.png" alt=""></span><span class="album-title">${introLettering('swing')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
+    + `<button class="album-cover album-bebop" data-song="bebop" aria-label="비밥 앨범 선택"><span class="album-topline">SIDE B · BEBOP <i>33⅓ RPM</i></span><span class="album-art album-art-duo"><img class="bebop-trumpet" src="assets/album-characters/trumpet-girl.png" alt=""><img class="bebop-bass" src="assets/album-characters/bass-boy.png" alt=""></span><span class="album-title">${introLettering('bebop')}</span><small>VOL. 02 · LATE NIGHT</small></button>`
     + '</div><button class="tutorial-skip replay-tutorial" type="button" aria-label="튜토리얼 다시 보기">↺</button>';
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
@@ -177,10 +264,6 @@ function advanceTutorial(id) {
 }
 
 function introLettering(key) {
-  if (key === 'playEither') {
-    const matrix = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5';
-    return `<svg class="lettering-sprite" viewBox="0 0 960 108" role="img" aria-label="Play four notes with either hand." preserveAspectRatio="none"><defs><filter id="inkcut-play-left" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter><filter id="inkcut-play-right" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter></defs><svg x="0" y="0" width="460" height="108" viewBox="438 214 460 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-left)"/></svg><svg x="472" y="0" width="488" height="108" viewBox="894 214 488 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-right)"/></svg></svg>`;
-  }
   const [file, viewBox, label, width = 1672, height = 941] = INTRO_LETTERING[key];
   return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
 }
@@ -514,12 +597,12 @@ async function startShow() {
   if (missing.length) {
     sourceNote = `${missing.join('·')} 샘플을 불러오지 못해 기본 신시 소리로 연주합니다.`;
   }
-  if (!demoMode) Hand.start((hand) => Trumpet.update(hand.two, hand.dist, hand.level));
-  else Hand.status = '데모: 트럼펫·베이스 자동 연주';
+  if (demoMode) Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
   // Load instruments only. Do not start the band or transport before an album is picked.
   scene = 'tutorial';
   showTutorialStep('piano');
+  await startTrumpetInput();
   if (sourceNote) {
     const notice = document.createElement('p');
     notice.className = 'source-note';
@@ -558,6 +641,11 @@ function autoPlay() {
   const phrase = () => {
     const end = millis() + random(1200, 3200);
     const tick = () => {
+      if (!trumpetInputAllowed) {
+        Trumpet.update(false, distance, 0);
+        setTimeout(phrase, 1000);
+        return;
+      }
       distance = constrain(distance + random(-0.8, 0.8), DIST_NEAR, DIST_FAR);
       Trumpet.update(true, distance, random(0.4, 1));
       if (millis() < end) setTimeout(tick, random([200, 280, 420]));
