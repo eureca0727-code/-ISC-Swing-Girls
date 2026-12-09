@@ -45,6 +45,7 @@ const demoMode = new URLSearchParams(location.search).has('demo');
 
 function preload() {
   CityStage.preload();
+  TrafficCars.preload();
 }
 
 function setup() {

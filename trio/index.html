@@ -8,13 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=trumpet-traffic">
+  <link rel="stylesheet" href="style.css?v=two-way-traffic">
 </head>
 <body>
   <main id="stage-shell" class="is-intro" aria-label="뉴욕 타임스퀘어 야경 연주 무대">
     <img id="opening-art" src="assets/city/city-stage.png?v=261209" width="1536" height="1024" alt="">
     <div id="stage-frame"></div>
-    <canvas id="traffic-layer" width="1536" height="1024" aria-hidden="true"></canvas>
+    <canvas id="traffic-far-layer" class="traffic-lane" width="1536" height="1024" aria-hidden="true"></canvas>
+    <canvas id="traffic-layer" class="traffic-lane" width="1536" height="1024" aria-hidden="true"></canvas>
   </main>
   <aside id="play-ui" aria-label="연주 조작"></aside>
   <!-- 화면/입력: p5.js, 소리: Tone.js -->
@@ -30,10 +31,10 @@
   <script src="light-fixtures.js?v=261209"></script>
   <script src="window-atlas.js?v=261209"></script>
   <script src="city-stage.js?v=261209"></script>
-  <script src="traffic-cars.js?v=1"></script>
-  <script src="traffic.js?v=1"></script>
-  <script src="characters.js?v=traffic"></script>
+  <script src="traffic-cars.js?v=period-art"></script>
+  <script src="traffic.js?v=two-way"></script>
+  <script src="characters.js?v=two-way"></script>
   <script src="hand-view.js?v=fist"></script>
-  <script src="sketch.js?v=trumpet-traffic"></script>
+  <script src="sketch.js?v=period-art"></script>
 </body>
 </html>

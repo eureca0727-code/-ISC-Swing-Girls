@@ -69,9 +69,11 @@ const Characters = {
     c.el.style.left = `${((x - size / 2) / CityStage.width) * 100}%`;
     c.el.style.top = `${((y - size * CHARACTER_FEET) / CityStage.height) * 100}%`;
     c.el.style.width = `${(size / CityStage.width) * 100}%`;
-    // Feet on the far side of the lane stay behind passing cars, including after a drag.
-    const laneY = TrafficRoad.atX(x / CITY_TO_SCENE).y * CITY_TO_SCENE;
-    c.el.classList.toggle('behind-traffic', y < laneY);
+    // A musician between the two lanes appears in front of inbound traffic and behind outbound traffic.
+    const roadX = x / CITY_TO_SCENE, feetY = y / CITY_TO_SCENE;
+    const behindBoth = feetY < TrafficRoad.atX(roadX, 'far').y;
+    c.el.classList.toggle('behind-traffic', behindBoth);
+    c.el.classList.toggle('between-traffic', !behindBoth && feetY < TrafficRoad.atX(roadX, 'near').y);
   },
 
   // 화면 좌표 → 무대 좌표 (1500 × 1000)

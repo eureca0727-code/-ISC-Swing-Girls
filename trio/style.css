@@ -196,16 +196,19 @@ body {
   inset: 0;
 }
 
-#traffic-layer {
+.traffic-lane {
   position: absolute;
   inset: 0;
   z-index: 1;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  filter: brightness(.93) saturate(.88);
   mask: url("assets/traffic/road-visibility.png") center / 100% 100% no-repeat;
   -webkit-mask: url("assets/traffic/road-visibility.png") center / 100% 100% no-repeat;
 }
+
+#traffic-layer { z-index: 2; }
 
 #stage-frame,
 #stage-frame canvas {
@@ -509,6 +512,7 @@ body {
 }
 
 .character.behind-traffic { z-index: 0; }
+.character.between-traffic { z-index: 1; }
 
 /* ---------- 베이스 줄 칸: 무대 그림 바로 아래에 가로로 길게 ---------- */
 .stage-bass {
