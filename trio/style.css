@@ -196,6 +196,15 @@ body {
   inset: 0;
 }
 
+#bass-sky-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 .traffic-lane {
   position: absolute;
   inset: 0;

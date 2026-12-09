@@ -149,7 +149,7 @@ function showTutorialStep(id) {
   if (id === 'bass') {
     copy.append(bassPadEl);
     requestAnimationFrame(syncBassRect);
-  } else if (bassPadEl.parentElement !== stageBassEl) stageBassEl.append(bassPadEl);
+  }
   introEl.querySelector('.tutorial-next').addEventListener('click', () => advanceTutorial(id));
   introEl.querySelector('.tutorial-skip').addEventListener('click', () => advanceTutorial(id));
 }
@@ -161,7 +161,7 @@ function advanceTutorial(id) {
   introStage = 'albums';
   introEl.className = 'intro-screen is-albums';
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
-  stageBassEl.append(bassPadEl);
+  stageBassEl.querySelector('.bass-side').before(bassPadEl);
   introEl.innerHTML = `<div class="album-heading">${introLettering('choose')}</div><div class="album-pair">`
     + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><span class="album-title">${introLettering('swing')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
     + `<button class="album-cover album-bebop" data-song="bebop" aria-label="비밥 앨범 선택"><span class="album-topline">SIDE B · BEBOP <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><span class="album-title">${introLettering('bebop')}</span><small>VOL. 02 · LATE NIGHT</small></button>`
@@ -187,7 +187,10 @@ function introLettering(key) {
 
 function animateStage(now) {
   Characters.tick();
-  if (scene === 'play') Traffic.tick(now, Trumpet.playing && !songEnded, Trumpet.distance);
+  if (scene === 'play') {
+    Traffic.tick(now, Trumpet.playing && !songEnded, Trumpet.distance);
+    BassSky.draw(now);
+  }
   requestAnimationFrame(animateStage);
 }
 
@@ -195,9 +198,9 @@ function finishIntro() {
   introEl.classList.add('is-exiting');
   setTimeout(() => { introEl.hidden = true; }, 900);
   scene = 'play';
+  BassSky.start();
   Traffic.start();
   document.getElementById('stage-shell').classList.remove('is-intro');
-  stageBassEl.append(bassPadEl);
   Band.pressTimes.length = 0;
   Band.lastPress = -Infinity;
   Band.lastFill = -Infinity;
@@ -350,8 +353,8 @@ function buildInstrumentPanels() {
   // 아래 패널에는 안내만 남기고, 줄 칸은 무대 그림 바로 아래에 길게 둠 (무대를 보면서 연주)
   const bassPanel = document.createElement('section');
   bassPanel.className = 'instrument-panel bass-panel';
-  bassPanel.innerHTML = '<h2>BASS</h2><p>줄 칸은 무대 바로 아래에 있어요</p>'
-    + '<span class="instrument-status">커서로 줄을 위아래로 긋거나 탭하면 소리가 나요</span>';
+  bassPanel.innerHTML = '<h2>BASS</h2><p>무대 아래의 줄을 튕기면 밤하늘에 별이 반짝여요.</p>'
+    + '<span class="instrument-status">커서로 줄을 위아래로 긋거나 탭해서 연주해요.</span>';
   playPanels.append(bassPanel);
   stageBassEl = document.createElement('section');
   stageBassEl.className = 'stage-bass';
@@ -491,11 +494,13 @@ async function startShow() {
     if (!legato) Tone.Draw.schedule(() => Characters.accent('trumpet'), time);
   };
   Trumpet.onEnd = () => updateInstrumentUi();
-  BassPad.onPluck = (midi, time) => {
+  BassPad.onPluck = (midi, time, velocity, string) => {
+    const onStage = scene === 'play';
     if (introStage === 'bass') markTutorialHit('bass');
     Tone.Draw.schedule(() => {
       bassStatus.textContent = `베이스 ${Tone.Frequency(midi, 'midi').toNote()}`;
       Characters.accent('bass');
+      if (onStage && !songEnded) BassSky.pluck(string, velocity, performance.now());
     }, time);
   };
   BassPad.load(audio.bus);
