@@ -6,7 +6,7 @@ let sourceNote = '';
 let currentChord = PROGRESSION[0].name;
 let nextChord = PROGRESSION[1].name;
 let currentChordObj = PROGRESSION[0]; // 베이스 줄 표시용 (비밥 곡의 코드도 담음)
-// 곡 선택: 'swing' = 원래 곡(4마디 진행 무한 반복), 'bebop' = 정해진 비밥 곡 SPACE CHASE
+// 곡 선택: 'swing' = 원래 곡(4마디 진행 무한 반복), 'bebop' = 비밥 편곡
 let song = new URLSearchParams(location.search).get('song') === 'bebop' ? 'bebop' : 'swing';
 let songEnded = false;
 const songButtons = {};
@@ -60,7 +60,7 @@ function buildStartUi() {
   picker.setAttribute('aria-label', '곡 선택');
   for (const [id, title, sub] of [
     ['swing', '스윙', '원래 곡 · 자유 잼'],
-    ['bebop', '비밥', 'SPACE CHASE · 약 2분'],
+    ['bebop', '비밥', '비밥 잼 · 약 2분'],
   ]) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -142,8 +142,8 @@ function advanceTutorial(id) {
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.append(bassPadEl);
   introEl.innerHTML = '<div class="album-heading">CHOOSE YOUR RECORD</div><div class="album-pair">'
-    + '<button class="album-cover album-swing" data-song="swing"><span class="album-topline">SWING CHAG-O <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><b>NIGHT JAM</b><small>VOL. 01</small></button>'
-    + '<button class="album-cover album-bebop" data-song="bebop"><span class="album-topline">BEBOP <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><b>SPACE CHASE</b><small>VOL. 02</small></button>'
+    + '<button class="album-cover album-swing" data-song="swing"><span class="album-topline"><b>SIDE A · SWING</b><i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/piano/01.png" alt=""></span><b class="album-title">SWING<br>TIME</b><small>VOL. 01 · THE FIRST SET</small></button>'
+    + '<button class="album-cover album-bebop" data-song="bebop"><span class="album-topline"><b>SIDE B · BEBOP</b><i>33⅓ RPM</i></span><span class="album-art"><img src="assets/characters/trumpet/01.png" alt=""></span><b class="album-title">BEBOP<br>JAM</b><small>VOL. 02 · LATE NIGHT</small></button>'
     + '</div><button class="tutorial-skip replay-tutorial" type="button">↺</button>';
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
