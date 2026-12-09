@@ -43,6 +43,92 @@ const held = new Map(); // Physical key → sounding notes, scheduled onset and 
 const chordByCode = Object.fromEntries(CHORD_KEYS.map((key) => [key.code, key]));
 const melodyByCode = Object.fromEntries(MELODY_KEYS.map((key) => [key.code, key]));
 const demoMode = new URLSearchParams(location.search).has('demo');
+let trumpetInputAllowed = false;
+let trumpetStartPending = false;
+let trumpetTabLockRelease = null;
+let trumpetLockPending = null;
+
+async function acquireTrumpetTabLock() {
+  if (trumpetTabLockRelease) return true;
+  if (trumpetLockPending) return trumpetLockPending;
+  if (!navigator.locks || !navigator.locks.request) return false;
+  trumpetLockPending = new Promise((resolve) => {
+    let resolved = false;
+    const finish = (value) => {
+      if (resolved) return;
+      resolved = true;
+      resolve(value);
+    };
+    navigator.locks.request('swing-girls-trumpet-input', { mode: 'exclusive', ifAvailable: true }, async (lock) => {
+      if (!lock) return finish(false);
+      let release;
+      const held = new Promise((done) => { release = done; });
+      trumpetTabLockRelease = release;
+      finish(true);
+      await held;
+      if (trumpetTabLockRelease === release) trumpetTabLockRelease = null;
+    }).catch(() => finish(false));
+  });
+  const granted = await trumpetLockPending;
+  trumpetLockPending = null;
+  return granted;
+}
+
+function releaseTrumpetTabLock() {
+  const release = trumpetTabLockRelease;
+  trumpetTabLockRelease = null;
+  if (release) release();
+}
+
+async function startTrumpetInput() {
+  if (trumpetInputAllowed || trumpetStartPending || !['tutorial', 'play'].includes(scene)) return;
+  trumpetStartPending = true;
+  try {
+    const granted = await acquireTrumpetTabLock();
+    if (!granted) {
+      Hand.status = '다른 창에서 트럼펫을 사용 중이에요';
+      if (cameraStatus) cameraStatus.textContent = Hand.status;
+      return;
+    }
+    if (document.hidden || !document.hasFocus()) {
+      releaseTrumpetTabLock();
+      return;
+    }
+    trumpetInputAllowed = true;
+    if (demoMode) return;
+    await Hand.start((hand) => {
+      if (!trumpetInputAllowed || document.hidden || !document.hasFocus()) {
+        if (Trumpet.playing) Trumpet.stop();
+        return;
+      }
+      Trumpet.update(hand.two, hand.dist, hand.level);
+    });
+    if (document.hidden || !document.hasFocus()) stopTrumpetInput();
+    else if (!Hand.el) {
+      trumpetInputAllowed = false;
+      releaseTrumpetTabLock();
+    }
+  } finally {
+    trumpetStartPending = false;
+  }
+}
+
+function stopTrumpetInput() {
+  if (!trumpetInputAllowed) return;
+  trumpetInputAllowed = false;
+  if (Trumpet.playing) Trumpet.stop();
+  Hand.stop();
+  releaseTrumpetTabLock();
+}
+
+function syncTrumpetWindow() {
+  if (document.hidden || !document.hasFocus()) stopTrumpetInput();
+  else if (scene === 'tutorial' || scene === 'play') startTrumpetInput();
+}
+
+document.addEventListener('visibilitychange', syncTrumpetWindow);
+window.addEventListener('focus', syncTrumpetWindow);
+window.addEventListener('blur', stopTrumpetInput);
 
 function preload() {
   CityStage.preload();
@@ -497,12 +583,12 @@ async function startShow() {
   if (missing.length) {
     sourceNote = `${missing.join('·')} 샘플을 불러오지 못해 기본 신시 소리로 연주합니다.`;
   }
-  if (!demoMode) Hand.start((hand) => Trumpet.update(hand.two, hand.dist, hand.level));
-  else Hand.status = '데모: 트럼펫·베이스 자동 연주';
+  if (demoMode) Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
   // Load instruments only. Do not start the band or transport before an album is picked.
   scene = 'tutorial';
   showTutorialStep('piano');
+  await startTrumpetInput();
   if (sourceNote) {
     const notice = document.createElement('p');
     notice.className = 'source-note';
@@ -541,6 +627,11 @@ function autoPlay() {
   const phrase = () => {
     const end = millis() + random(1200, 3200);
     const tick = () => {
+      if (!trumpetInputAllowed) {
+        Trumpet.update(false, distance, 0);
+        setTimeout(phrase, 1000);
+        return;
+      }
       distance = constrain(distance + random(-0.8, 0.8), DIST_NEAR, DIST_FAR);
       Trumpet.update(true, distance, random(0.4, 1));
       if (millis() < end) setTimeout(tick, random([200, 280, 420]));

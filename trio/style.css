@@ -78,7 +78,7 @@ body {
 .cartoon-start:hover { background:#bd6550; box-shadow:4px 5px 0 #d1b271; }
 .cartoon-start:active { box-shadow:2px 3px 0 #b7ad96; }
 .is-tutorial { background:#17172e; }
-.tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:2px solid #c1a66e; border-radius:2%; background:#29283d; box-shadow:7px 8px 0 #874d4d,10px 11px 0 #494259; }
+.tutorial-card { position:relative; display:grid; grid-template-columns:minmax(230px,.85fr) minmax(390px,1.35fr); align-items:center; gap:clamp(18px,3vw,42px); width:min(90%,1080px); min-height:84%; max-height:94%; overflow:auto; padding:clamp(30px,4.2vw,54px) clamp(24px,4vw,48px); border:2px solid #c1a66e; border-radius:2%; background:#29283d; box-shadow:7px 8px 0 #874d4d,10px 11px 0 #494259; }
 .tutorial-card::before,.tutorial-card::after { position:absolute; top:6%; font-size:clamp(20px,3.2vw,36px); }.tutorial-card::before{display:none}.tutorial-card::after{content:"✦";right:6%;color:#d6b875;text-shadow:1px 1px #874d4d}
 .tutorial-kicker { position:absolute; top:5%; left:4%; width:clamp(90px,10vw,118px); }
 .tutorial-kicker .lettering-sprite { width:100%; }
@@ -99,11 +99,12 @@ body {
 .tutorial-korean { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:100%; color:#d5c7b0; font:400 clamp(13px,1.25vw,16px)/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:0; text-align:center; }
 .tutorial-korean span { display:block; max-width:100%; white-space:nowrap; }
 .tutorial-count { padding:3px 10px; border:1px solid #28251e; border-radius:48% 44% 49% 43%; color:#201f19; font:italic 800 13px Georgia,serif; letter-spacing:.1em; }
-.tutorial-actions { display:flex; width:100%; align-items:center; justify-content:space-between; margin-top:2px; }
-.tutorial-next { width:96px; padding:5px 8px; border:1px solid #dfc383; border-radius:2px; background:#a74942; box-shadow:3px 4px #58455e; cursor:inherit; transition:background-color .15s,opacity .15s; }
+.tutorial-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:12px; width:100%; min-width:0; align-items:center; margin-top:2px; }
+.tutorial-next { display:flex; width:100%; min-width:0; max-width:100%; height:44px; align-items:center; justify-content:center; overflow:hidden; padding:5px 8px; border:1px solid #dfc383; border-radius:2px; background:#a74942; box-shadow:3px 4px #58455e; cursor:inherit; transition:background-color .15s,opacity .15s; }
 .tutorial-next:not(:disabled):hover { background:#bd6550; }
 .tutorial-next:disabled { opacity:.34; cursor:not-allowed; }
-.tutorial-skip { width:70px; padding:4px 8px; border:1px solid #b99b65; border-radius:2px; background:#3b394d; cursor:inherit; }
+.tutorial-skip { display:flex; width:100%; min-width:0; max-width:100%; height:44px; align-items:center; justify-content:center; overflow:hidden; padding:4px 8px; border:1px solid #b99b65; border-radius:2px; background:#3b394d; cursor:inherit; }
+.tutorial-actions .lettering-sprite { top:0; width:min(100%,112px); max-height:30px; flex:none; }
 .tutorial-card .camera-preview { width:100%; max-width:400px; aspect-ratio:4/3; margin:0; border:2px solid #b99b65; border-radius:2px; box-shadow:4px 5px #58455e; filter:grayscale(1); }
 .tutorial-card .instrument-status { color:#eee4d0; text-align:center; }
 .step-trumpet .tutorial-card { width:min(94%,1160px); grid-template-columns:minmax(230px,.8fr) minmax(400px,1.3fr); }
@@ -175,9 +176,9 @@ body {
  .tutorial-card .instrument-status { font-size:8px; }
  .tutorial-card .bass-pad { height:42px; }
  .tutorial-count { padding:2px 8px; font-size:10px; }
- .tutorial-actions { width:100%; }
- .tutorial-next { width:78px; padding:4px 6px; }
- .tutorial-skip { width:60px; padding:3px 6px; }
+ .tutorial-actions { width:100%; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:8px; }
+ .tutorial-next,.tutorial-skip { height:36px; padding:3px 6px; }
+ .tutorial-actions .lettering-sprite { width:min(100%,86px); max-height:25px; }
  .album-heading { width:72%; }
  .album-pair { gap:9px; }
  .is-albums { gap:8px; padding:5% 2%; }
