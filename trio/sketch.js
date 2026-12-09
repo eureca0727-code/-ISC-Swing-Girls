@@ -27,14 +27,14 @@ const INTRO_LETTERING = {
   piano: ['english-sheet.png', '46 193 286 110', 'PIANO'],
   trumpet: ['english-sheet.png', '382 185 350 116', 'TRUMPET'],
   bass: ['english-sheet.png', '750 184 290 116', 'BASS'],
-  riff: ['english-sheet.png', '1075 171 292 124', 'MAKE A JAZZ RIFF'],
-  notes: ['english-sheet.png', '1380 170 286 126', 'MAKE THREE NOTES'],
-  pluck: ['english-sheet.png', '25 333 292 115', 'PLUCK FOUR TIMES'],
+  riff: ['updated-phrases.png', '620 28 570 130', 'MAKE A JAZZ RIFF', 1800, 1080],
+  notes: ['updated-phrases.png', '630 382 540 140', 'MAKE THREE NOTES', 1800, 1080],
+  pluck: ['updated-phrases.png', '600 570 610 125', 'PLUCK FOUR TIMES', 1800, 1080],
   skip: ['english-sheet.png', '34 630 222 100', 'SKIP'],
   next: ['english-sheet.png', '307 630 290 100', 'NEXT'],
   choose: ['english-sheet.png', '668 610 430 138', 'CHOOSE YOUR RECORD'],
-  swing: ['english-sheet.png', '44 762 470 104', 'SWING TIME'],
-  bebop: ['english-sheet.png', '1154 754 492 120', 'BEBOP JAM'],
+  swing: ['updated-phrases.png', '625 747 550 125', 'SWING TIME', 1800, 1080],
+  bebop: ['updated-phrases.png', '650 929 510 127', 'BEBOP JAM', 1800, 1080],
 };
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
@@ -122,15 +122,17 @@ function showTutorialStep(id) {
   const names = { piano: 'piano', trumpet: 'trumpet', bass: 'bass' };
   const lessons = { piano: 'lesson1', trumpet: 'lesson2', bass: 'lesson3' };
   const prompts = {
-    piano: ['riff', 'Play four notes with either hand.', '왼손 자음은 화음, 오른손 모음은 멜로디예요.', '두 손으로 네 번 연주해 보세요.'],
+    piano: ['riff', 'playEither', '왼손 자음은 화음, 오른손 모음은 멜로디예요.', '두 손으로 네 번 연주해 보세요.'],
     trumpet: ['notes', 'One fist by your mouth.<br>Open and close the other hand.', '두 손을 카메라에 보여주세요.', '한 주먹은 입 앞에 두고, 다른 손은 쥐었다 펴요.'],
     bass: ['pluck', 'Tap or swipe across the strings.<br>Repeat four times.', '베이스 줄을 탭하거나 위아래로 쓸어 튕겨요.', '네 번 연주하면 다음으로 넘어갈 수 있어요.'],
   };
+  const englishPrompt = prompts[id][1] === 'playEither' ? introLettering('playEither') : prompts[id][1];
+  const englishClass = prompts[id][1] === 'playEither' ? 'tutorial-english tutorial-english-lettering' : 'tutorial-english';
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">${introLettering(lessons[id])}</span>`
     + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
     + `<div class="tutorial-copy"><span class="tutorial-name">${introLettering(names[id])}</span><span class="tutorial-instruction">${introLettering(prompts[id][0])}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
-    + `<span class="tutorial-english">${prompts[id][1]}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
+    + `<span class="${englishClass}">${englishPrompt}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
     + `<span class="tutorial-count">${tutorialHits[id]} / ${TUTORIAL_GOALS[id]}</span>`
     + `<div class="tutorial-actions"><button class="tutorial-skip" type="button" aria-label="건너뛰기">${introLettering('skip')}</button>`
     + `<button class="tutorial-next" type="button" aria-label="다음" disabled>${introLettering('next')}</button></div></div></div>`;
@@ -175,8 +177,12 @@ function advanceTutorial(id) {
 }
 
 function introLettering(key) {
-  const [file, viewBox, label] = INTRO_LETTERING[key];
-  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="1672" height="941" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
+  if (key === 'playEither') {
+    const matrix = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5';
+    return `<svg class="lettering-sprite" viewBox="0 0 960 108" role="img" aria-label="Play four notes with either hand." preserveAspectRatio="none"><defs><filter id="inkcut-play-left" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter><filter id="inkcut-play-right" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter></defs><svg x="0" y="0" width="460" height="108" viewBox="438 214 460 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-left)"/></svg><svg x="472" y="0" width="488" height="108" viewBox="894 214 488 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-right)"/></svg></svg>`;
+  }
+  const [file, viewBox, label, width = 1672, height = 941] = INTRO_LETTERING[key];
+  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
 }
 
 function finishIntro() {
