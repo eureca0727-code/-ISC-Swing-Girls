@@ -26,14 +26,15 @@ const INTRO_LETTERING = {
   piano: ['english-sheet.png', '46 193 286 110', 'PIANO'],
   trumpet: ['english-sheet.png', '382 185 350 116', 'TRUMPET'],
   bass: ['english-sheet.png', '750 184 290 116', 'BASS'],
-  riff: ['updated-phrases.png', '620 28 570 130', 'MAKE A JAZZ RIFF', 1800, 1080],
-  notes: ['updated-phrases.png', '630 382 540 140', 'MAKE THREE NOTES', 1800, 1080],
-  pluck: ['updated-phrases.png', '600 570 610 125', 'PLUCK FOUR TIMES', 1800, 1080],
+  riff: ['updated-phrases.png', '45 325 350 75', 'MAKE A JAZZ RIFF', 2172, 724],
+  playEither: ['updated-phrases.png', '410 320 500 76', 'Play four notes with either hand.', 2172, 724],
+  notes: ['updated-phrases.png', '930 322 315 75', 'MAKE THREE NOTES', 2172, 724],
+  pluck: ['updated-phrases.png', '1264 322 328 75', 'PLUCK FOUR TIMES', 2172, 724],
   skip: ['english-sheet.png', '34 630 222 100', 'SKIP'],
   next: ['english-sheet.png', '307 630 290 100', 'NEXT'],
   choose: ['english-sheet.png', '668 610 430 138', 'CHOOSE YOUR RECORD'],
-  swing: ['updated-phrases.png', '625 747 550 125', 'SWING TIME', 1800, 1080],
-  bebop: ['updated-phrases.png', '650 929 510 127', 'BEBOP JAM', 1800, 1080],
+  swing: ['updated-phrases.png', '1600 320 272 78', 'SWING TIME', 2172, 724],
+  bebop: ['updated-phrases.png', '1880 320 285 78', 'BEBOP JAM', 2172, 724],
 };
 let pianoStatus, cameraView, cameraStatus, bassPadEl, bassStatus, stageBassEl, bassWheelEl;
 const bassLines = [];
@@ -175,10 +176,6 @@ function advanceTutorial(id) {
 }
 
 function introLettering(key) {
-  if (key === 'playEither') {
-    const matrix = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5';
-    return `<svg class="lettering-sprite" viewBox="0 0 960 108" role="img" aria-label="Play four notes with either hand." preserveAspectRatio="none"><defs><filter id="inkcut-play-left" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter><filter id="inkcut-play-right" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix}"/></filter></defs><svg x="0" y="0" width="460" height="108" viewBox="438 214 460 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-left)"/></svg><svg x="472" y="0" width="488" height="108" viewBox="894 214 488 108" preserveAspectRatio="none"><image href="assets/lettering/updated-phrases.png" x="0" y="0" width="1800" height="1080" preserveAspectRatio="none" filter="url(#inkcut-play-right)"/></svg></svg>`;
-  }
   const [file, viewBox, label, width = 1672, height = 941] = INTRO_LETTERING[key];
   return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
 }
