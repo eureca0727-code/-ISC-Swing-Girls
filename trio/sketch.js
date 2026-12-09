@@ -6,7 +6,7 @@ let sourceNote = '';
 let currentChord = PROGRESSION[0].name;
 let nextChord = PROGRESSION[1].name;
 let currentChordObj = PROGRESSION[0]; // 베이스 줄 표시용 (비밥 곡의 코드도 담음)
-// 곡 선택: 'swing' = 원래 곡(4마디 진행 무한 반복), 'bebop' = 비밥 편곡
+// 곡 선택: 'swing' = 원래 곡(4마디 진행 무한 반복), 'bebop' = 정해진 비밥 곡 SPACE CHASE
 let song = new URLSearchParams(location.search).get('song') === 'bebop' ? 'bebop' : 'swing';
 let songEnded = false;
 const songButtons = {};
@@ -60,7 +60,7 @@ function buildStartUi() {
   picker.setAttribute('aria-label', '곡 선택');
   for (const [id, title, sub] of [
     ['swing', '스윙', '원래 곡 · 자유 잼'],
-    ['bebop', '비밥', '비밥 잼 · 약 2분'],
+    ['bebop', '비밥', 'SPACE CHASE · 약 2분'],
   ]) {
     const b = document.createElement('button');
     b.type = 'button';
