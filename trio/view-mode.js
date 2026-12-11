@@ -67,7 +67,10 @@ const ViewMode = {
 
   toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen().catch(() => {});
+    else {
+      if (this.mode !== 'game') this.set('game'); // 전체화면은 게임 화면으로 (무대가 꽉 차게)
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
   },
 
   updateFullButton() {

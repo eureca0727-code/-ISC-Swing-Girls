@@ -749,3 +749,17 @@ body.game-view.is-fullscreen #stage-shell:not(.is-intro) > .home-button-corner {
 body.game-view.is-fullscreen #stage-shell:not(.is-intro) > #song-cue { top:calc(var(--crop-y) + 60px); left:calc(var(--crop-x) + 14px); }
 /* 게임 화면: 베이스 캐릭터는 베이스 줄 띠보다 앞에 (줄 튕기기는 캐릭터를 지나 그대로 됨) */
 body.game-view .character.character-bass { z-index:4; pointer-events:none; }
+
+/* 버튼 크기: 화면이 클수록 같이 커지게 (큰 모니터·프로젝터에서도 잘 보이게) */
+.corner-tools { top:clamp(8px,1vw,18px); right:clamp(8px,1vw,18px); gap:clamp(6px,.6vw,12px); }
+.corner-tools .view-mode-toggle { font-size:clamp(13px,1.05vw,22px); padding:.45em .95em; }
+.corner-tools .fullscreen-toggle { font-size:clamp(14px,1.15vw,24px) !important; padding:.45em 1em !important; }
+body.game-view .corner-tools .view-mode-toggle:not(.fullscreen-toggle) { opacity:.45; }
+.home-button-corner { font-size:clamp(13px,1.05vw,22px); padding:.5em 1em; }
+/* 꽉 채우기 한도: 위아래 합쳐 최대 16%까지만 자름 (16:9는 꽉 참, 더 넓은 모니터는 양옆에 약간 여백) */
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) {
+  --cover-w:min(max(100vw, 100vh * 1.5), 100vh * 1.786);
+  width:var(--cover-w);
+  --crop-y:max(0px, (var(--cover-w) / 1.5 - 100vh) / 2);
+  --crop-x:max(0px, (var(--cover-w) - 100vw) / 2);
+}

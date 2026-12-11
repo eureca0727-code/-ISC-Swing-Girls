@@ -7,14 +7,20 @@
 
 // 모든 악기 → bus → 리미터 → 스피커, bus → 파형 분석기(화면 시각화용)
 function setupAudio() {
-  const limiter = new Tone.Limiter(-1).toDestination();
-  const bus = new Tone.Gain(1).connect(limiter);
+  // 여러 음을 한꺼번에 쳐도 지지직(클리핑) 안 나게:
+  //   bus 음량을 낮춤 → 리미터 → 맨 끝 부드러운 클리퍼(tanh: 출력이 절대 1을 안 넘고 둥글게 눌림)
+  //   (브라우저 리미터는 자동으로 소리를 키우는 특성이 있어 혼자서는 1을 넘음 → 측정 1.93)
+  const softClip = new Tone.WaveShaper((x) => Math.tanh(x), 4096).toDestination();
+  const limiter = new Tone.Limiter(-4).connect(softClip);
+  const bus = new Tone.Gain(0.55).connect(limiter);
+  window.__masterTap = limiter; // (측정용) 클리퍼 직전 소리
   const waveform = new Tone.Waveform(1024);
   bus.connect(waveform);
 
   const reverb = new Tone.Reverb({ decay: 2.4, wet: 0.2 }).connect(bus);
   const pianoOut = new Tone.Gain(0.9).connect(reverb);
-  const bandOut = new Tone.Gain(1).connect(bus); // 반주 전체 볼륨 (받쳐주기에 사용)
+  const bandLevel = new Tone.Gain(0.55).connect(bus); // 반주 전체 음량 (시연용으로 줄임, 약 -5dB)
+  const bandOut = new Tone.Gain(1).connect(bandLevel); // 받쳐주기·반주 켜고 끄기에 쓰는 0~1 값
 
   Tone.Transport.bpm.value = 108;
   Tone.Transport.swing = 0.5;             // 0.5 = 뒷박이 셋잇단 위치(박의 2/3 지점)로 밀림
