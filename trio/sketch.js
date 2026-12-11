@@ -378,6 +378,7 @@ function buildSongCue() {
   homeBtn.title = '메인 화면으로 (Esc)';
   homeBtn.addEventListener('click', goHome);
   shell.append(cueEl, cueCount, cueEnd, homeBtn);
+  BillboardCam.init(shell); // 오른쪽 탑 전광판에 트럼펫 카메라
 }
 
 // 메인(시작) 화면으로: 페이지를 새로 열어 소리·곡 상태를 깨끗하게 초기화
