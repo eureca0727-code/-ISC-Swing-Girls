@@ -56,10 +56,10 @@ const TrafficRoad = (() => {
 //                  두 손을 벌릴수록(높은 음) 더 빨리 · 더 자주
 //   트럼펫을 멈추면: 더 들어왔던 차는 지나가던 길을 마저 가고 사라짐 → 다시 기본 2대
 // 같은 차선의 차는 모두 같은 속도라서 서로 부딪히지 않음. 새 차는 앞차와 간격이 충분할 때만 들어옴
-const TRAFFIC_BASE_SPEED = 80;    // 평소 속도
-const TRAFFIC_BLOW_SPEED = 260;   // 트럼펫을 불 때 최저 속도 (손을 붙였을 때)
-const TRAFFIC_BLOW_EXTRA = 360;   // 손을 가장 벌렸을 때 더해지는 속도
-const TRAFFIC_MIN_GAP = 230;      // 같은 차선에서 앞차와의 최소 간격 (도로 거리)
+const TRAFFIC_BASE_SPEED = 60;    // 평소 속도 (느긋하게 → 불 때와 차이가 크게)
+const TRAFFIC_BLOW_SPEED = 520;   // 트럼펫을 불 때 최저 속도 (손을 붙였을 때)
+const TRAFFIC_BLOW_EXTRA = 780;   // 손을 가장 벌렸을 때 더해지는 속도 (최고 1300 = 평소의 20배)
+const TRAFFIC_MIN_GAP = 190;      // 같은 차선에서 앞차와의 최소 간격 (도로 거리)
 
 const Traffic = {
   // 차 그림은 차선 방향에 맞춰 그려져 있음 (앞모습/뒷모습) → 가까운 차선 = 택시·밴, 먼 차선 = 쿠페·우디·유선형만
@@ -122,8 +122,8 @@ const Traffic = {
     this.lastFrame = now;
     const reach = Math.max(0, Math.min(1, (distance - DIST_NEAR) / (DIST_FAR - DIST_NEAR)));
     const target = blowing ? TRAFFIC_BLOW_SPEED + TRAFFIC_BLOW_EXTRA * reach : TRAFFIC_BASE_SPEED;
-    // 부드럽게 빨라지고(0.35초) 느려짐(0.8초)
-    this.speed += (target - this.speed) * (1 - Math.exp(-dt / (target > this.speed ? 0.25 : 0.8)));
+    // 불면 확 빨라지고(0.12초) 멈추면 천천히 느려짐(0.6초)
+    this.speed += (target - this.speed) * (1 - Math.exp(-dt / (target > this.speed ? 0.12 : 0.6)));
 
     for (const car of this.cars) {
       if (!car.active) continue;
@@ -144,7 +144,7 @@ const Traffic = {
       if (!idle) continue;
       idle.active = true;
       idle.d = 0;
-      this.spawnWait[lane] = (0.2 + Math.random() * 0.5) * (1 - 0.5 * reach);
+      this.spawnWait[lane] = (0.1 + Math.random() * 0.3) * (1 - 0.5 * reach);
     }
     this.draw();
   },

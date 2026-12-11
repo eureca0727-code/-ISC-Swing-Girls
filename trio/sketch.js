@@ -326,10 +326,13 @@ function finishIntro() {
     end: endSong,
   };
   const bebop = song === 'bebop';
-  Band.accompanimentEnabled = bebop || demoMode;
+  Band.accompanimentEnabled = true; // 스윙도 반주를 켠 채로 시작 (Space로 끄고 켬)
   backingOutput.gain.rampTo(Band.accompanimentEnabled ? 1 : 0, 0);
   bandEngine = bebop ? makeBebopBand(backingOutput, callbacks) : makeBand(backingOutput, callbacks);
-  if (drumBtn) drumBtn.style('display', bebop ? 'none' : '');
+  if (drumBtn) {
+    drumBtn.style('display', bebop ? 'none' : '');
+    drumBtn.html('반주 멈춤');
+  }
   bandEngine.start(0);
   Tone.Transport.start(song === 'bebop' ? '+2.0' : '+0.1');
   ui.style('display', 'flex');
