@@ -233,7 +233,7 @@ const Trumpet = {
           filterEnvelope: { attack: 0.04, decay: 0.3, sustain: 0.6, baseFrequency: 500, octaves: 2.5 },
           portamento: 0.03,
         }).connect(this.gain);
-        this.inst.volume.value = -17;
+        this.inst.volume.value = -21;
         this.source = "synth";
         resolve(this.source);
       };
@@ -249,7 +249,7 @@ const Trumpet = {
         },
         onerror: useSynth,
       }).connect(this.gain);
-      this.inst.volume.value = -10; // 시연용으로 줄임 (예전 -5)
+      this.inst.volume.value = -14; // 시연용으로 줄임 (예전 -5). 피아노와 같은 출력(pianoOut)을 써서, 피아노를 키운 만큼 빼 줌
       setTimeout(useSynth, 10000);
     });
   },

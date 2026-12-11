@@ -18,8 +18,8 @@ function setupAudio() {
   bus.connect(waveform);
 
   const reverb = new Tone.Reverb({ decay: 2.4, wet: 0.2 }).connect(bus);
-  const pianoOut = new Tone.Gain(0.9).connect(reverb);
-  const bandLevel = new Tone.Gain(0.55).connect(bus); // 반주 전체 음량 (시연용으로 줄임, 약 -5dB)
+  const pianoOut = new Tone.Gain(1.15).connect(reverb); // 피아노 조금 크게 (예전 0.9, 약 +2dB)
+  const bandLevel = new Tone.Gain(0.35).connect(bus); // 반주 전체 음량 (시연용으로 줄임, 약 -9dB)
   const bandOut = new Tone.Gain(1).connect(bandLevel); // 받쳐주기·반주 켜고 끄기에 쓰는 0~1 값
 
   Tone.Transport.bpm.value = 108;
