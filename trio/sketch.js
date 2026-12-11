@@ -270,7 +270,7 @@ function advanceTutorial(id) {
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.querySelector('.bass-side').before(bassPadEl);
   introEl.innerHTML = `<div class="album-heading">${introLettering('choose')}</div><div class="album-pair">`
-    + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/album-characters/piano-boy.png" alt=""></span><span class="album-title">${introLettering('swing')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
+    + `<button class="album-cover album-swing" data-song="swing" aria-label="스윙 앨범 선택"><span class="album-topline">SIDE A · SWING <i>33⅓ RPM</i></span><span class="album-art"><img src="assets/album-characters/piano-boy.png" alt=""></span><span class="album-title">${introLettering('swing', 'dark')}</span><small>VOL. 01 · THE FIRST SET</small></button>`
     + `<button class="album-cover album-bebop" data-song="bebop" aria-label="비밥 앨범 선택"><span class="album-topline">SIDE B · BEBOP <i>33⅓ RPM</i></span><span class="album-art album-art-duo"><img class="bebop-trumpet" src="assets/album-characters/trumpet-girl.png" alt=""><img class="bebop-bass" src="assets/album-characters/bass-boy.png" alt=""></span><span class="album-title">${introLettering('bebop')}</span><small>VOL. 02 · LATE NIGHT</small></button>`
     + '</div><button class="tutorial-skip replay-tutorial" type="button" aria-label="튜토리얼 다시 보기">↺</button>';
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
@@ -283,9 +283,13 @@ function advanceTutorial(id) {
   });
 }
 
-function introLettering(key) {
-  const [file, viewBox, label, width = 1672, height = 941] = INTRO_LETTERING[key];
-  return `<svg class="lettering-sprite" viewBox="${viewBox}" role="img" aria-label="${label}" preserveAspectRatio="none"><defs><filter id="inkcut-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.5 -1.5 -1.5 0 4.5"/></filter></defs><image href="assets/lettering/${file}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" filter="url(#inkcut-${key})"></image></svg>`;
+// 손글씨 글자: 미리 잘라서 배경을 투명하게 구운 PNG (assets/lettering/cut, scratch: bakeletter.py)
+//   예전에는 큰 글자 모음 그림 전체에 SVG 필터를 매번 걸었는데, 그래픽이 불안정하면 흰 상자로 깨졌음
+//   tone: 'light' = 어두운 바탕용(밝은 글자), 'dark' = 밝은 바탕용(검은 글자)
+function introLettering(key, tone = 'light') {
+  const label = INTRO_LETTERING[key][2];
+  const file = tone === 'light' ? `${key}-light.png` : `${key}.png`;
+  return `<img class="lettering-sprite" src="assets/lettering/cut/${file}" alt="${label}" draggable="false">`;
 }
 
 function animateStage(now) {

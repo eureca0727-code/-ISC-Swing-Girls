@@ -727,3 +727,11 @@ body.game-view #stage-shell > .stage-bass .bass-string.is-hovered::after { backg
 body.game-view #stage-shell > .stage-bass .bass-string.is-plucked::after { background:#ffd27a; box-shadow:0 0 14px 3px rgba(255,190,90,.9); animation:bass-buzz .07s linear infinite alternate; }
 body.game-view #stage-shell > .stage-bass .bass-string.is-plucked .bass-note { background:#a74942; border-color:#ffd27a; color:#fff; }
 @keyframes bass-buzz { from { transform:translateY(-80%); } to { transform:translateY(-20%); } }
+
+/* 손글씨 글자는 이제 색까지 미리 구운 PNG → CSS 필터 필요 없음 (그래픽 부담·깨짐 방지) */
+.cartoon-start .lettering-sprite,.tutorial-card .lettering-sprite,.album-heading .lettering-sprite,.album-bebop .album-title .lettering-sprite { filter:none; }
+
+/* 전체화면 버튼: 게임 화면에서도 잘 보이게 */
+body.game-view .corner-tools .fullscreen-toggle,
+.corner-tools .fullscreen-toggle { opacity:.92; border-color:#dec7a4; color:#f3e6cc; font-size:13px; padding:5px 12px; }
+body.game-view .corner-tools .fullscreen-toggle:hover { opacity:1; background:rgba(167,73,66,.95); }
