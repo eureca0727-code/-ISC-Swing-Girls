@@ -735,3 +735,17 @@ body.game-view #stage-shell > .stage-bass .bass-string.is-plucked .bass-note { b
 body.game-view .corner-tools .fullscreen-toggle,
 .corner-tools .fullscreen-toggle { opacity:.92; border-color:#dec7a4; color:#f3e6cc; font-size:13px; padding:5px 12px; }
 body.game-view .corner-tools .fullscreen-toggle:hover { opacity:1; background:rgba(167,73,66,.95); }
+
+/* 전체화면(게임 화면) 연주 중: 무대 그림이 화면을 꽉 채움 (비율 유지, 넘치는 쪽은 양끝을 똑같이 조금 자름)
+   --crop-y / --crop-x = 화면 밖으로 잘려 나간 길이 → 베이스 줄·버튼·안내 바는 그만큼 안쪽으로 옮겨 항상 보이게 */
+body.game-view.is-fullscreen { height:100vh; min-height:0; padding:0; justify-content:center; align-items:center; overflow:hidden; }
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) {
+  width:max(100vw, 100vh * 1.5); max-width:none;
+  --crop-y:max(0px, (max(100vw, 100vh * 1.5) / 1.5 - 100vh) / 2);
+  --crop-x:max(0px, (max(100vw, 100vh * 1.5) - 100vw) / 2);
+}
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) > .stage-bass { bottom:var(--crop-y); left:var(--crop-x); right:var(--crop-x); height:calc((100vh) * .17); }
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) > .home-button-corner { top:calc(var(--crop-y) + 14px); left:calc(var(--crop-x) + 14px); }
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) > #song-cue { top:calc(var(--crop-y) + 60px); left:calc(var(--crop-x) + 14px); }
+/* 게임 화면: 베이스 캐릭터는 베이스 줄 띠보다 앞에 (줄 튕기기는 캐릭터를 지나 그대로 됨) */
+body.game-view .character.character-bass { z-index:4; pointer-events:none; }

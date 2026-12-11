@@ -8,7 +8,7 @@
 const CHARACTER_SPECS = {
   // still: 평소엔 가만히 서 있고, 연주가 들어올 때만 강세 동작으로 움직임
   piano:   { idle: 12, accent: 16, x: 140,  y: 728, size: 280, still: true },
-  bass:    { idle: 12, accent: 16, x: 1300, y: 945, size: 265, still: true },          // 아래쪽 인도 (가로등·화단 모퉁이)
+  bass:    { idle: 12, accent: 16, x: 1300, y: 900, size: 265, still: true },          // 아래쪽 인도 (가로등·화단 모퉁이)
   trumpet: { idle: 6,  accent: 13, x: 830,  y: 728, size: 225, onlyWhilePlaying: true }, // 도로 위쪽: 극장 앞 인도, 횡단보도 왼쪽 (멀어서 조금 작게)
 };
 const CHARACTER_FEET = 0.89;      // 그림 안에서 발끝이 있는 높이 (위에서부터 비율)
@@ -21,7 +21,7 @@ const HOP_LAND_MS = 420;   // 착지 후 젤리처럼 출렁이는 시간
 const CHARACTER_HOP_S = (HOP_CROUCH_MS + HOP_AIR_MS) / 1000; // 건반 → 착지까지(초). 착지하는 순간 그 건물에 불이 켜짐
 const CITY_TO_SCENE = 1500 / 1536; // 그림 좌표(1536 × 1024) → 무대 좌표(1500 × 1000)
 
-const CHARACTER_POS_KEY = 'swing-character-positions:times-square-2'; // 기본 위치를 바꿔서 예전에 끌어 둔 위치는 버림
+const CHARACTER_POS_KEY = 'swing-character-positions:times-square-3'; // 기본 위치를 바꿔서 예전에 끌어 둔 위치는 버림
 const CHARACTER_LABEL = { piano: '피아노', bass: '베이스', trumpet: '트럼펫' };
 
 const Characters = {

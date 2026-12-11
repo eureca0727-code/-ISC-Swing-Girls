@@ -72,6 +72,7 @@ const ViewMode = {
 
   updateFullButton() {
     const on = !!document.fullscreenElement;
+    document.body.classList.toggle('is-fullscreen', on); // 전체화면이면 무대를 화면에 꽉 차게 (style.css)
     this.fullButton.textContent = on ? '전체화면 끄기' : '⛶ 전체화면';
     this.fullButton.title = on ? '전체화면 나가기 ( \\ 키 또는 Esc)' : '전체화면으로 보기 ( \\ 키)';
   },
