@@ -61,8 +61,9 @@ const BassSky = {
     this.drawMeteor(now - this.meteorAt);
   },
 
+  // 유성: 굵은 꼬리 + 바깥 빛 번짐 + 머리의 밝은 빛 (시연 화면에서 잘 보이게 크게)
   drawMeteor(age) {
-    const flight = 540, persistence = 375;
+    const flight = 640, persistence = 520;
     if (age <= 0 || age >= flight + persistence) return;
     const [x0, y0, x1, y1] = this.tracks[this.trackIndex];
     // Each point is born when the tip passes it and expires after the same lifetime.
@@ -77,12 +78,27 @@ const BassSky = {
       const remaining = Math.max(0, 1 - (age - born) / persistence);
       trail.addColorStop(fraction, `rgba(242,245,251,${0.87 * remaining ** 2})`);
     }
-    ctx.strokeStyle = trail;
-    ctx.lineWidth = 1.45;
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
+    // 바깥 빛 번짐 (넓고 흐리게) → 안쪽 꼬리 (굵고 밝게)
+    for (const [width, alpha] of [[14, 0.22], [4.5, 1]]) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = trail;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // 머리: 날아가는 동안만 밝게 빛나는 점
+    if (age < flight) {
+      const head = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 16);
+      head.addColorStop(0, 'rgba(255,255,255,1)');
+      head.addColorStop(0.25, 'rgba(245,248,255,.85)');
+      head.addColorStop(0.6, 'rgba(225,235,255,.25)');
+      head.addColorStop(1, 'rgba(225,235,255,0)');
+      ctx.fillStyle = head;
+      ctx.fillRect(tipX - 16, tipY - 16, 32, 32);
+    }
   },
 };

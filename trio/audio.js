@@ -103,7 +103,7 @@ function makeDrums(out) {
   // 킥 / 스네어 / 하이햇: 어쿠스틱 드럼 녹음 샘플
   const kit = new Tone.Sampler({
     urls: { C1: "kick.mp3", D1: "snare.mp3", "F#1": "hihat.mp3" },
-    baseUrl: "https://tonejs.github.io/audio/drum-samples/acoustic-kit/",
+    baseUrl: "assets/samples/drums/",
   }).connect(out);
   kit.volume.value = -6;
 

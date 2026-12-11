@@ -81,8 +81,10 @@ function releaseTrumpetTabLock() {
 }
 
 async function startTrumpetInput() {
-  if (trumpetInputAllowed || trumpetStartPending || !['tutorial', 'play'].includes(scene)) return;
+  // 첫 화면(opening)부터 카메라를 켜 둠 → START 후 바로 손 인식 (트럼펫 소리는 악기가 준비된 뒤에만 남)
+  if (trumpetInputAllowed || trumpetStartPending || !['opening', 'loading', 'tutorial', 'play'].includes(scene)) return;
   trumpetStartPending = true;
+  let retryCamera = false;
   try {
     const granted = await acquireTrumpetTabLock();
     if (!granted) {
@@ -107,9 +109,12 @@ async function startTrumpetInput() {
     else if (!Hand.el) {
       trumpetInputAllowed = false;
       releaseTrumpetTabLock();
+      // 카메라 권한 창 등으로 잠깐 포커스를 잃어 도중에 멈춘 경우(오류 아님) → 다시 켬
+      if (!Hand.error) retryCamera = true;
     }
   } finally {
     trumpetStartPending = false;
+    if (retryCamera) setTimeout(startTrumpetInput, 300);
   }
 }
 
@@ -123,7 +128,7 @@ function stopTrumpetInput() {
 
 function syncTrumpetWindow() {
   if (document.hidden || !document.hasFocus()) stopTrumpetInput();
-  else if (scene === 'tutorial' || scene === 'play') startTrumpetInput();
+  else startTrumpetInput(); // 다른 창에 갔다 오면 다시 켬 (어느 화면이든)
 }
 
 document.addEventListener('visibilitychange', syncTrumpetWindow);
@@ -141,6 +146,8 @@ function setup() {
   buildControls();
   buildInstrumentPanels();
   noLoop(); // The stage requests frames during window light transitions.
+  if (!demoMode) Hand.preloadModel(); // 손 인식 모델은 페이지를 열자마자 미리 받아 둠
+  startTrumpetInput(); // 카메라도 첫 화면에서 미리 켬 (START 누를 때 기다리지 않게)
   window.addEventListener('resize', syncBassRect);
   window.addEventListener('scroll', syncBassRect, { passive: true });
   setInterval(updateInstrumentUi, 100);
@@ -238,6 +245,19 @@ function showTutorialStep(id) {
     requestAnimationFrame(syncBassRect);
   }
   introEl.querySelector('.tutorial-next').addEventListener('click', () => advanceTutorial(id));
+  // 트럼펫: 실제 카메라에서는 음 3번이 잘 안 잡힐 수 있음 → 두 손이 보이면 바로, 아니면 6초 뒤에 NEXT를 켬
+  if (id === 'trumpet') {
+    const shownAt = performance.now();
+    const unlock = () => {
+      if (introStage !== 'trumpet') return;
+      const next = introEl.querySelector('.tutorial-next');
+      if (Hand.two || performance.now() - shownAt > 6000) {
+        next.disabled = false;
+        introEl.classList.add('is-ready');
+      } else requestAnimationFrame(unlock);
+    };
+    requestAnimationFrame(unlock);
+  }
   introEl.querySelector('.tutorial-skip').addEventListener('click', () => advanceTutorial(id));
 }
 
@@ -561,6 +581,7 @@ async function startShow() {
   startStatus.textContent = statusMsg;
   startButton.disabled = true;
   for (const b of Object.values(songButtons)) b.disabled = true;
+  startTrumpetInput(); // 카메라는 기다리지 않고 바로 켜기 시작 (아래 샘플 불러오기와 동시에)
   await Tone.start();
   const audio = setupAudio();
   backingOutput = audio.bandOut;
@@ -587,9 +608,13 @@ async function startShow() {
     }, time);
   };
   BassPad.load(audio.bus);
-  const [pianoSource, trumpetSource] = await Promise.all([
-    Piano.load(audio.pianoOut), Trumpet.load(audio.pianoOut),
-  ]);
+  const samples = Promise.all([Piano.load(audio.pianoOut), Trumpet.load(audio.pianoOut)]);
+  // 샘플을 다 받을 때까지 기다리지 않고 튜토리얼을 바로 보여 줌 (받는 동안은 소리만 늦게 나옴)
+  scene = 'tutorial';
+  showTutorialStep('piano');
+  startTrumpetInput();
+  syncBassRect();
+  const [pianoSource, trumpetSource] = await samples;
   const missing = [
     pianoSource === 'synth' && '피아노',
     trumpetSource === 'synth' && '트럼펫',
@@ -600,9 +625,6 @@ async function startShow() {
   if (demoMode) Hand.status = '데모: 트럼펫·베이스 자동 연주';
 
   // Load instruments only. Do not start the band or transport before an album is picked.
-  scene = 'tutorial';
-  showTutorialStep('piano');
-  await startTrumpetInput();
   if (sourceNote) {
     const notice = document.createElement('p');
     notice.className = 'source-note';
@@ -619,6 +641,12 @@ function markTutorialHit(id) {
   const count = introEl.querySelector('.tutorial-count');
   const next = introEl.querySelector('.tutorial-next');
   count.textContent = `${tutorialHits[id]} / ${TUTORIAL_GOALS[id]}`;
+  // 친 횟수를 카드 가운데에 크게 띄웠다가 사라지게
+  const burst = document.createElement('span');
+  burst.className = 'tutorial-burst';
+  burst.textContent = tutorialHits[id] >= TUTORIAL_GOALS[id] ? 'OK!' : tutorialHits[id];
+  introEl.querySelector('.tutorial-card').append(burst);
+  setTimeout(() => burst.remove(), 800); // 애니메이션 줄이기 설정이어도 0.8초는 보이게
   introEl.classList.remove('is-hit');
   void introEl.offsetWidth;
   introEl.classList.add('is-hit');

@@ -41,6 +41,19 @@ const Hand = {
   lost: 0,
   onUpdate: null,
   generation: 0,
+  modelPromise: null, // 손 인식 모델은 한 번만 불러와서 계속 씀 (카메라를 껐다 켜도 다시 안 받음)
+
+  // 손 인식 모델 미리 불러오기: 카메라 권한 없이도 됨 → 페이지를 열자마자 시작해 두면 START 후 기다림이 짧아짐
+  preloadModel() {
+    if (!this.modelPromise && typeof ml5 !== "undefined") {
+      this.modelPromise = new Promise((resolve) => {
+        // 손 인식 모델 파일도 프로젝트 안(assets/models/handpose)에서 읽음 → 인터넷 없이도 됨
+        const local = (part) => new URL(`assets/models/handpose/${part}/model.json`, location.href).href;
+        const model = ml5.handPose({ maxHands: 2, detectorModelUrl: local("detector"), landmarkModelUrl: local("landmark") }, () => resolve(model));
+      });
+    }
+    return this.modelPromise;
+  },
 
   async start(onUpdate) {
     if (this.el) return;
@@ -93,11 +106,11 @@ const Hand = {
       return;
     }
     this.status = "손 인식 모델 불러오는 중…";
-    this.model = ml5.handPose({ maxHands: 2 }, () => {
-      if (generation !== this.generation) return;
-      this.status = "카메라에 두 주먹을 보여주세요";
-      this.model.detectStart(this.el, (results) => this.onResults(results));
-    });
+    const model = await this.preloadModel();
+    if (generation !== this.generation || !this.el) return;
+    this.model = model;
+    this.status = "카메라에 두 주먹을 보여주세요";
+    model.detectStart(this.el, (results) => this.onResults(results));
   },
 
   stop() {
@@ -106,7 +119,7 @@ const Hand = {
     if (this.model && typeof this.model.detectStop === "function") {
       try { this.model.detectStop(); } catch (err) { console.warn("손 인식 중지 오류:", err); }
     }
-    this.model = null;
+    this.model = null; // 모델 자체(modelPromise)는 남겨 두고 다음에 다시 씀
     if (this.el) {
       const stream = this.el.srcObject;
       if (stream) stream.getTracks().forEach((track) => track.stop());
@@ -186,7 +199,7 @@ const TRUMPET_URLS = {
   F3: "F3.mp3", A3: "A3.mp3", C4: "C4.mp3", "D#4": "Ds4.mp3", F4: "F4.mp3", G4: "G4.mp3",
   "A#4": "As4.mp3", D5: "D5.mp3", F5: "F5.mp3", A5: "A5.mp3", C6: "C6.mp3",
 };
-const TRUMPET_BASE = "https://nbrosowsky.github.io/tonejs-instruments/samples/trumpet/";
+const TRUMPET_BASE = "assets/samples/trumpet/"; // 프로젝트 안에 넣어 둔 샘플
 
 // 무료 공개 악기 샘플 (nbrosowsky/tonejs-instruments). 못 불러오면 신시 소리로 대체
 // 소리 크기는 볼륨 조절기(gain)로 계속 바꿈 → 부는 도중에도 커지고 작아짐
@@ -266,7 +279,7 @@ const Trumpet = {
     const note = TRUMPET_SCALE[slot];
     const legato = this.playing;
     if (this.cur && this.source === "samples") this.inst.triggerRelease(this.cur.note, t + 0.02);
-    this.inst.triggerAttack(note, t, 0.65 + 0.35 * level);
+    if (this.source) this.inst.triggerAttack(note, t, 0.65 + 0.35 * level); // 샘플 받는 중이면 소리만 생략
     Band.registerPress(t);
     this.playing = true;
     this.slot = slot;
@@ -277,7 +290,7 @@ const Trumpet = {
   stop() {
     const t = Math.max(Tone.now(), this.cur.time + 0.12);
     if (this.source === "samples") this.inst.triggerRelease(this.cur.note, t);
-    else this.inst.triggerRelease(t);
+    else if (this.source) this.inst.triggerRelease(t);
     this.playing = false;
     this.slot = -1;
     this.cur = null;

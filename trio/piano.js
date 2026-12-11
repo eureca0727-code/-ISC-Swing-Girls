@@ -102,7 +102,7 @@ const Piano = {
 
       this.inst = new Tone.Sampler({
         urls: salamanderUrls(),
-        baseUrl: "https://tonejs.github.io/audio/salamander/",
+        baseUrl: "assets/samples/piano/", // 프로젝트 안에 넣어 둔 샘플 (인터넷 없이도 바로)
         release: 1.2,
         onload: () => {
           if (done) return;
@@ -118,10 +118,12 @@ const Piano = {
   },
 
   attack(notes, velocity, time = Tone.now()) {
+    if (!this.source) return; // 샘플 받는 중에는 소리 없이 넘어감 (튜토리얼은 먼저 보여 줌)
     this.inst.triggerAttack(notes, time, velocity);
   },
 
   release(notes, time = Tone.now()) {
+    if (!this.source) return;
     this.inst.triggerRelease(notes, time);
   },
 };
