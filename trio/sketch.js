@@ -367,8 +367,24 @@ function buildSongCue() {
   cueEnd = document.createElement('div');
   cueEnd.id = 'cue-end';
   cueEnd.hidden = true;
-  cueEnd.innerHTML = '<strong>T H E &nbsp; E N D</strong><span>한 곡 끝! — Enter를 누르면 다시 시작</span>';
-  shell.append(cueEl, cueCount, cueEnd);
+  cueEnd.innerHTML = '<strong>T H E &nbsp; E N D</strong><span>한 곡 끝!</span>'
+    + '<button class="home-button home-button-big" type="button">메인 화면으로</button><small>Enter</small>';
+  cueEnd.querySelector('.home-button').addEventListener('click', goHome);
+  // 연주 중에도 언제든 메인 화면으로 (왼쪽 위 버튼 또는 Esc)
+  const homeBtn = document.createElement('button');
+  homeBtn.className = 'home-button home-button-corner';
+  homeBtn.type = 'button';
+  homeBtn.textContent = '⌂ 메인 화면';
+  homeBtn.title = '메인 화면으로 (Esc)';
+  homeBtn.addEventListener('click', goHome);
+  shell.append(cueEl, cueCount, cueEnd, homeBtn);
+}
+
+// 메인(시작) 화면으로: 페이지를 새로 열어 소리·곡 상태를 깨끗하게 초기화
+function goHome() {
+  const url = new URL(location.href);
+  url.searchParams.delete('start');
+  location.replace(url.href);
 }
 
 function showSection(section, bar, total) {
@@ -751,8 +767,9 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (scene !== 'play' && scene !== 'tutorial') return;
-  if (songEnded && event.code === 'Enter') {
-    location.reload(); // 같은 곡 처음부터 다시
+  if (scene === 'play' && (event.code === 'Escape' || (songEnded && event.code === 'Enter'))) {
+    event.preventDefault();
+    goHome(); // 메인 화면으로
     return;
   }
   if (event.code === 'Space') {

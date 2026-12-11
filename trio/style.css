@@ -694,3 +694,11 @@ body.game-view #stage-shell > .stage-bass .bass-string.is-plucked::after { borde
 @keyframes burst-up { 0%{opacity:0;transform:translate(-50%,-50%) scale(.4)} 20%{opacity:1;transform:translate(-50%,-55%) scale(1.15)} 100%{opacity:0;transform:translate(-50%,-85%) scale(1)} }
 @media (max-width:760px) { .tutorial-count { padding:3px 14px; font-size:20px; } .tutorial-burst { font-size:80px; } }
 @media (prefers-reduced-motion: reduce) { .intro-screen .tutorial-burst { animation:none !important; opacity:1; } }
+
+/* 메인 화면으로 돌아가기 버튼 */
+.home-button { cursor:pointer; border:1px solid #dec7a4; color:#f3e6cc; font:700 14px/1 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; letter-spacing:.02em; }
+.home-button-corner { position:absolute; top:1.6%; left:1.2%; z-index:6; padding:8px 14px; border-radius:999px; background:rgba(8,14,25,.62); opacity:.6; transition:opacity .15s,background-color .15s; }
+.home-button-corner:hover,.home-button-corner:focus-visible { opacity:1; background:rgba(8,14,25,.9); }
+.home-button-big { margin-top:6px; padding:12px 28px; border-radius:3px; background:#a74942; box-shadow:3px 4px #58455e; color:#fff6df; font-size:18px; }
+.home-button-big:hover { background:#bd6550; }
+#cue-end small { color:#9d9a90; font-size:11px; letter-spacing:.1em; }
