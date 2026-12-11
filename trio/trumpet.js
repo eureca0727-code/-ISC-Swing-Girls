@@ -46,6 +46,10 @@ const Hand = {
   // 손 인식 모델 미리 불러오기: 카메라 권한 없이도 됨 → 페이지를 열자마자 시작해 두면 START 후 기다림이 짧아짐
   preloadModel() {
     if (!this.modelPromise && typeof ml5 !== "undefined") {
+      // WebGPU(기본값)는 윈도우에서 오래 켜 두면 그래픽이 깨지는 일이 있어 검증된 WebGL로 고정
+      if (typeof ml5.setBackend === "function") {
+        try { ml5.setBackend("webgl"); } catch (err) { console.warn("WebGL 설정 실패:", err); }
+      }
       this.modelPromise = new Promise((resolve) => {
         // 손 인식 모델 파일도 프로젝트 안(assets/models/handpose)에서 읽음 → 인터넷 없이도 됨
         const local = (part) => new URL(`assets/models/handpose/${part}/model.json`, location.href).href;

@@ -706,3 +706,24 @@ body.game-view #stage-shell > .stage-bass .bass-string.is-plucked::after { borde
 /* 전광판 카메라 (billboard-cam.js): 무대 그림 위 오른쪽 탑 전광판 자리 */
 .stage-billboard { position:absolute; z-index:1; pointer-events:none; }
 .stage-billboard canvas { display:block; width:100%; height:100%; }
+
+/* 오른쪽 위 버튼 묶음: 전체화면 + 화면 모드 */
+.corner-tools { position:fixed; top:8px; right:8px; z-index:50; display:flex; gap:6px; }
+.corner-tools .view-mode-toggle { position:static; }
+
+/* 게임 화면 베이스 4줄: 진짜 베이스 줄처럼 굵고 또렷하게 (아래 줄일수록 굵음) + 왼쪽에 음 이름 */
+body.game-view #stage-shell > .stage-bass { height:17%; background:linear-gradient(to bottom, rgba(8,14,25,0), rgba(8,14,25,.62) 35%, rgba(8,14,25,.78)); }
+body.game-view #stage-shell > .stage-bass .bass-note { display:block; left:0; top:0; transform:translateY(-50%); width:auto; padding:2px 8px; border:1px solid rgba(222,199,164,.55); border-radius:999px; background:rgba(8,14,25,.8); color:#f3e6cc; font:700 clamp(10px,.9vw,13px)/1.2 "Gowun Dodum","Malgun Gothic",sans-serif; }
+body.game-view #stage-shell > .stage-bass .bass-string::after {
+  left:clamp(84px,8vw,120px); top:0; height:3px; transform:translateY(-50%); border:none; border-radius:2px;
+  background:linear-gradient(to bottom, #fff6e2, #c9a46a 55%, #6d5330);
+  box-shadow:0 1px 0 rgba(0,0,0,.65), 0 0 6px rgba(255,220,160,.25);
+}
+body.game-view #stage-shell > .stage-bass .bass-string:nth-child(1)::after { height:6px; }
+body.game-view #stage-shell > .stage-bass .bass-string:nth-child(2)::after { height:5px; }
+body.game-view #stage-shell > .stage-bass .bass-string:nth-child(3)::after { height:4px; }
+body.game-view #stage-shell > .stage-bass .bass-string:nth-child(4)::after { height:3px; }
+body.game-view #stage-shell > .stage-bass .bass-string.is-hovered::after { background:linear-gradient(to bottom, #fffaf0, #f0c878 55%, #8a6a3a); box-shadow:0 1px 0 rgba(0,0,0,.65), 0 0 10px rgba(255,210,130,.7); }
+body.game-view #stage-shell > .stage-bass .bass-string.is-plucked::after { background:#ffd27a; box-shadow:0 0 14px 3px rgba(255,190,90,.9); animation:bass-buzz .07s linear infinite alternate; }
+body.game-view #stage-shell > .stage-bass .bass-string.is-plucked .bass-note { background:#a74942; border-color:#ffd27a; color:#fff; }
+@keyframes bass-buzz { from { transform:translateY(-80%); } to { transform:translateY(-20%); } }

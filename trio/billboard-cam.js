@@ -22,8 +22,13 @@ const BillboardCam = {
     this.el.append(this.canvas);
     shell.append(this.el);
     this.ctx = this.canvas.getContext('2d');
-    const loop = () => {
-      if (typeof scene !== 'undefined' && scene === 'play') this.draw();
+    let last = 0;
+    const loop = (now) => {
+      // 초당 30번만 그림 (카메라도 30fps라 더 자주 그려도 똑같음, 그래픽 부담만 큼)
+      if (typeof scene !== 'undefined' && scene === 'play' && now - last >= 33) {
+        last = now;
+        this.draw();
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -61,10 +66,13 @@ const BillboardCam = {
       ctx.beginPath();
       ctx.rect(0, 0, w, topH);
       ctx.clip();
-      ctx.filter = 'grayscale(1) contrast(1.15) brightness(1.1)';
       ctx.translate(vx + vw, vy);
       ctx.scale(-1, 1); // 거울처럼
       ctx.drawImage(Hand.el, 0, 0, vw, vh);
+      ctx.globalCompositeOperation = 'saturation'; // 흑백으로 (필터보다 훨씬 가벼움)
+      ctx.fillStyle = '#888';
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.globalCompositeOperation = 'source-over';
       ctx.restore();
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';

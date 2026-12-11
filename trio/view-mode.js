@@ -5,12 +5,15 @@
 //   개발자 화면: 모든 조작 버튼과 악기 칸을 그대로 보여줌
 // 바꾸는 법: 화면 오른쪽 위 작은 버튼, 또는 ` 키 (숫자 1 왼쪽. 피아노 건반에 안 쓰는 키)
 // 고른 모드는 이 브라우저에 저장됨. 주소 뒤에 ?dev 를 붙이면 개발자 화면으로 열림
+// 전체화면: 오른쪽 위 '전체화면' 버튼, 또는 \ 키 (한글 자판의 ₩ 키, Enter 위). 나갈 때는 같은 키나 Esc
 
 const VIEW_MODE_KEY = 'swing-view-mode';
 
 const ViewMode = {
   mode: 'game',
   button: null,
+  fullButton: null,
+  fullscreenChangedAt: -Infinity, // Esc로 전체화면을 나갈 때 메인 화면으로 가지 않게 (sketch.js)
 
   init() {
     let saved = null;
@@ -25,9 +28,30 @@ const ViewMode = {
       this.set(this.mode === 'game' ? 'dev' : 'game');
       this.button.blur(); // Space(반주 켜기/끄기)가 이 버튼을 누르지 않게
     });
-    document.body.append(this.button);
+    this.fullButton = document.createElement('button');
+    this.fullButton.type = 'button';
+    this.fullButton.className = 'view-mode-toggle fullscreen-toggle';
+    this.fullButton.addEventListener('click', () => {
+      this.toggleFullscreen();
+      this.fullButton.blur();
+    });
+    const tools = document.createElement('div');
+    tools.className = 'corner-tools';
+    tools.append(this.fullButton, this.button);
+    document.body.append(tools);
+    document.addEventListener('fullscreenchange', () => {
+      this.fullscreenChangedAt = performance.now();
+      this.updateFullButton();
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    });
+    this.updateFullButton();
 
     window.addEventListener('keydown', (event) => {
+      if ((event.code === 'Backslash' || event.code === 'IntlYen' || event.code === 'IntlBackslash') && !event.repeat) {
+        event.preventDefault();
+        this.toggleFullscreen();
+        return;
+      }
       if (event.code !== 'Backquote' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
       this.set(this.mode === 'game' ? 'dev' : 'game');
@@ -39,6 +63,17 @@ const ViewMode = {
       else requestAnimationFrame(waitForBass);
     };
     waitForBass();
+  },
+
+  toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  },
+
+  updateFullButton() {
+    const on = !!document.fullscreenElement;
+    this.fullButton.textContent = on ? '전체화면 끄기' : '⛶ 전체화면';
+    this.fullButton.title = on ? '전체화면 나가기 ( \\ 키 또는 Esc)' : '전체화면으로 보기 ( \\ 키)';
   },
 
   set(mode) {

@@ -28,8 +28,12 @@ const HandView = {
   start() {
     if (this.running) return;
     this.running = true;
-    const loop = () => {
-      this.draw();
+    let last = 0;
+    const loop = (now) => {
+      if (now - last >= 33) { // 초당 30번만 (카메라 30fps)
+        last = now;
+        this.draw();
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -62,10 +66,13 @@ const HandView = {
     ctx.fillRect(0, 0, w, h);
     if (Hand.el && Hand.el.readyState >= 2) {
       ctx.save();
-      ctx.filter = 'grayscale(1) contrast(1.15) brightness(1.1)';
       ctx.translate(w, 0);
       ctx.scale(-1, 1); // 거울처럼
       ctx.drawImage(Hand.el, 0, 0, w, h);
+      ctx.globalCompositeOperation = 'saturation'; // 흑백으로 (필터보다 훨씬 가벼움)
+      ctx.fillStyle = '#888';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
       ctx.restore();
       ctx.save();
       ctx.globalCompositeOperation = 'multiply';

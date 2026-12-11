@@ -768,7 +768,9 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (scene !== 'play' && scene !== 'tutorial') return;
-  if (scene === 'play' && (event.code === 'Escape' || (songEnded && event.code === 'Enter'))) {
+  // Esc: 메인 화면으로. 단 전체화면 중이거나 방금 전체화면을 나간 Esc는 무시 (전체화면 끄기용)
+  const escForFullscreen = document.fullscreenElement || performance.now() - ViewMode.fullscreenChangedAt < 600;
+  if (scene === 'play' && ((event.code === 'Escape' && !escForFullscreen) || (songEnded && event.code === 'Enter'))) {
     event.preventDefault();
     goHome(); // 메인 화면으로
     return;
