@@ -239,7 +239,7 @@ function showPlayerPicker() {
   introEl.className = 'intro-screen is-players';
   const notes = ['', '혼자 · 악기 1개', '둘이서 · 악기 2개', '셋이서 · 트리오'];
   const lineups = ['', ['piano'], ['piano', 'trumpet'], ['piano', 'trumpet', 'bass']];
-  introEl.innerHTML = `<div class="players-card"><span class="players-kicker">WHO'S PLAYING?</span><h1>몇 명이서 연주하나요?</h1>`
+  introEl.innerHTML = `<div class="players-card"><span class="players-kicker">HOW MANY PLAYERS?</span><h1>몇 명이서 연주하나요?</h1>`
     + '<p>사람이 없는 악기는 밴드가 대신 연주해 줘요.</p><div class="players-options">'
     + [1, 2, 3].map((n) => `<button class="player-option" type="button" data-pick="${n}"><kbd>${n}</kbd>${characterFaces(lineups[n])}<b>${n}명</b><small>${notes[n]}</small></button>`).join('')
     + '</div></div>';
