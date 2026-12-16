@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-exhibition.mjs",
-    "test": "node --test tests/recordings.test.mjs"
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@vercel/blob": "2.9.0"

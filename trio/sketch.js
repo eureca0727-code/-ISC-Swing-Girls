@@ -81,6 +81,17 @@ function releaseTrumpetTabLock() {
   if (release) release();
 }
 
+// Keep the camera ready, but only let hand gestures play the active instrument.
+function handleTrumpetHand(hand) {
+  const lesson = scene === 'tutorial' && introStage === 'trumpet';
+  const performance = scene === 'play' && !songEnded && humanInstrument('trumpet');
+  if (!trumpetInputAllowed || document.hidden || (!lesson && !performance)) {
+    if (Trumpet.playing) Trumpet.stop();
+    return;
+  }
+  Trumpet.update(hand.two, hand.dist, hand.level);
+}
+
 async function startTrumpetInput() {
   // 첫 화면(opening)부터 카메라를 켜 둠 → START 후 바로 손 인식 (트럼펫 소리는 악기가 준비된 뒤에만 남)
   if (trumpetInputAllowed || trumpetStartPending || !['opening', 'loading', 'tutorial', 'play'].includes(scene)) return;
@@ -99,13 +110,7 @@ async function startTrumpetInput() {
     }
     trumpetInputAllowed = true;
     if (demoMode) return;
-    await Hand.start((hand) => {
-      if (!trumpetInputAllowed || document.hidden) {
-        if (Trumpet.playing) Trumpet.stop();
-        return;
-      }
-      if (scene !== "play" || humanInstrument("trumpet")) Trumpet.update(hand.two, hand.dist, hand.level);
-    });
+    await Hand.start(handleTrumpetHand);
     if (document.hidden) stopTrumpetInput();
     else if (!Hand.el) {
       trumpetInputAllowed = false;
@@ -217,6 +222,7 @@ function buildIntro() {
 
 function showTutorialStep(id) {
   introStage = id;
+  if (id !== 'trumpet' && Trumpet.playing) Trumpet.stop();
   introEl.className = `intro-screen is-tutorial step-${id}`;
   const names = { piano: 'piano', trumpet: 'trumpet', bass: 'bass' };
   const lessons = { piano: 'lesson1', trumpet: 'lesson2', bass: 'lesson3' };
@@ -274,6 +280,7 @@ function advanceTutorial(id) {
   if (id === 'piano') return showTutorialStep('trumpet');
   if (id === 'trumpet') return showTutorialStep('bass');
   introStage = 'albums';
+  if (Trumpet.playing) Trumpet.stop();
   introEl.className = 'intro-screen is-albums';
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.querySelector('.bass-side').before(bassPadEl);
