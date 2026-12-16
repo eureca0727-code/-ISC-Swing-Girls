@@ -33,6 +33,12 @@ const BassSky = {
     if (this.mode !== song) { ctx.clearRect(0,0,1536,1024); this.bursts=[]; this.mode=song; }
     this.energy *= Math.exp(-dt / 16);
     this.cloudTravel += dt * (3 + this.energy * 15);
+    // 밤: 폭죽도 남은 빛도 없으면 한 번 지우고 쉼 (큰 캔버스를 매번 칠하지 않게)
+    if (song !== 'bebop' && !this.bursts.length && this.energy < .02) {
+      if (!this.resting) { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); this.resting = true; }
+      return;
+    }
+    this.resting = false;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.save();
     this.prepareSkyMask();
@@ -125,38 +131,41 @@ const BassSky = {
       glow.addColorStop(0,`hsla(${b.hue},95%,85%,${Math.exp(-t*4)*.55})`);
       glow.addColorStop(1,`hsla(${b.hue},90%,65%,0)`);
       ctx.fillStyle=glow;ctx.fillRect(b.x-150,b.y-150,300,300);
-      const count=168;
+      // 입자를 하나씩 그리면 폭죽 8개 × 168개 = 프레임마다 수천 번 그리기 → 느린 PC에서 끊김.
+      // 같은 색끼리 한 경로(Path2D)로 모아서 폭죽 하나당 10번 정도만 그림 (모양은 그대로)
+      const count=168, tail=b.kind===3?.65:.38, gravity=b.kind===3?17:11;
+      const trails=[new Path2D(),new Path2D(),new Path2D()];
+      const dots=[[new Path2D(),new Path2D()],[new Path2D(),new Path2D()],[new Path2D(),new Path2D()]];
+      const halos=new Path2D();
       for(let i=0;i<count;i++) {
         const layer=i%3;
-        // Natural round bursts: fill the whole bloom, without rings or star outlines.
         const angle=i*2.3999632297+b.seed;
         const noise=Math.sin(i*127.1+b.seed*31.7)*43758.5453;
         const scatter=noise-Math.floor(noise);
         const speed=(28+104*Math.sqrt(scatter))*(.8+b.strength*.3)*(b.kind===3?.9:1);
-        const gravity=b.kind===3?17:11;
-        const point=(at)=>{
+        const cos=Math.cos(angle), sin=Math.sin(angle);
+        const trail=trails[layer];
+        let x=0,y=0;
+        for(let j=0;j<=4;j++){
+          const at=j===4?t:Math.max(0,t-(1-j/4)*tail);
           const d=speed*(1-Math.exp(-at*1.05));
-          return [b.x+Math.cos(angle)*d,b.y+Math.sin(angle)*d+at*at*gravity];
-        };
-        const [x,y]=point(t);
+          x=b.x+cos*d; y=b.y+sin*d+at*at*gravity;
+          if(j===0)trail.moveTo(x,y);else trail.lineTo(x,y);
+        }
+        const r=layer===0?1.9:1.3;
+        const dot=dots[layer][Math.sin(i+t*9)**2>.5?1:0];
+        dot.moveTo(x+r,y);dot.arc(x,y,r,0,Math.PI*2);
+        if(i%7===0){halos.moveTo(x+5,y);halos.arc(x,y,5,0,Math.PI*2);}
+      }
+      for(let layer=0;layer<3;layer++){
         const hue=b.hue+(layer===1?24:layer===2?-12:0);
-        // Reconstruct curved trails instead of drawing a thin outline or clearing older bursts.
         ctx.strokeStyle=`hsla(${hue},88%,77%,${fade*(layer===0?.8:.62)})`;
         ctx.lineWidth=layer===0?1.6:1.15;
-        ctx.beginPath();
-        for(let j=0;j<=4;j++){
-          const [px,py]=point(Math.max(0,t-(1-j/4)*(b.kind===3?.65:.38)));
-          if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-        }
-        ctx.stroke();
-        const shimmer=.7+.3*Math.sin(i+t*9)**2;
-        ctx.fillStyle=`hsla(${hue},90%,90%,${fade*shimmer})`;
-        ctx.beginPath();ctx.arc(x,y,layer===0?1.9:1.3,0,Math.PI*2);ctx.fill();
-        if(i%7===0){
-          ctx.fillStyle=`hsla(${hue},95%,75%,${fade*.1})`;
-          ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
-        }
+        ctx.stroke(trails[layer]);
+        ctx.fillStyle=`hsla(${hue},90%,90%,${fade*.78})`;ctx.fill(dots[layer][0]);
+        ctx.fillStyle=`hsla(${hue},90%,90%,${fade*.95})`;ctx.fill(dots[layer][1]);
       }
+      ctx.fillStyle=`hsla(${b.hue},95%,75%,${fade*.1})`;ctx.fill(halos);
     }
     ctx.globalCompositeOperation='source-over';
   }
