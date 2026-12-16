@@ -29,6 +29,12 @@ const PALM_IDS = [0, 5, 9, 13, 17];   // 주먹(손바닥) 중심을 구할 때 
 const FINGER_TIPS = [8, 12, 16, 20];  // 엄지 빼고 네 손가락 끝
 
 // ---------- 손 인식 ----------
+// 모델: full(정확, 무거움) / lite(가벼움, 빠름). 둘 다 assets/models 안에 있음
+//   기본은 full. 처음 켜고 손 인식이 초당 HAND_MIN_FPS번이 안 되면(느린 컴퓨터) 자동으로 lite로 바꾸고 기억함
+//   주소 뒤에 ?lite 또는 ?full 을 붙이면 그 모델로 고정
+const HAND_MODEL_KEY = "swing-hand-model";
+const HAND_MIN_FPS = 12;
+
 const Hand = {
   el: null,        // <video>
   model: null,
@@ -42,22 +48,78 @@ const Hand = {
   lastTwoAt: -Infinity,
   onUpdate: null,
   generation: 0,
-  modelPromise: null, // 손 인식 모델은 한 번만 불러와서 계속 씀 (카메라를 껐다 켜도 다시 안 받음)
+  modelPromise: null, // 지금 쓰는 손 인식 모델 (한 번만 불러와서 계속 씀, 카메라를 껐다 켜도 다시 안 받음)
+  modelPromises: {},  // 모델 종류별 { full, lite }
+  modelType: null,    // "full" | "lite"
+  frames: 0,          // 손 인식 결과가 온 횟수 (속도 재기용)
+  fps: 0,
+
+  chooseModelType() {
+    const q = new URLSearchParams(location.search);
+    if (q.has("lite")) return "lite";
+    if (q.has("full")) return "full";
+    try { if (localStorage.getItem(HAND_MODEL_KEY) === "lite") return "lite"; } catch (err) { /* 저장소 못 쓰면 기본값 */ }
+    return "full";
+  },
 
   // 손 인식 모델 미리 불러오기: 카메라 권한 없이도 됨 → 페이지를 열자마자 시작해 두면 START 후 기다림이 짧아짐
-  preloadModel() {
-    if (!this.modelPromise && typeof ml5 !== "undefined") {
+  preloadModel(type) {
+    if (typeof ml5 === "undefined") return this.modelPromise;
+    if (!this.modelType) this.modelType = this.chooseModelType();
+    type = type || this.modelType;
+    if (!this.modelPromises[type]) {
       // WebGPU(기본값)는 윈도우에서 오래 켜 두면 그래픽이 깨지는 일이 있어 검증된 WebGL로 고정
-      if (typeof ml5.setBackend === "function") {
+      if (!this.backendSet && typeof ml5.setBackend === "function") {
+        this.backendSet = true;
         try { ml5.setBackend("webgl"); } catch (err) { console.warn("WebGL 설정 실패:", err); }
       }
-      this.modelPromise = new Promise((resolve) => {
-        // 손 인식 모델 파일도 프로젝트 안(assets/models/handpose)에서 읽음 → 인터넷 없이도 됨
-        const local = (part) => new URL(`assets/models/handpose/${part}/model.json`, location.href).href;
-        const model = ml5.handPose({ maxHands: 2, detectorModelUrl: local("detector"), landmarkModelUrl: local("landmark") }, () => resolve(model));
+      // 손 인식 모델 파일도 프로젝트 안(assets/models/…)에서 읽음 → 인터넷 없이도 됨
+      const dir = type === "lite" ? "handpose-lite" : "handpose";
+      this.modelPromises[type] = new Promise((resolve) => {
+        const local = (part) => new URL(`assets/models/${dir}/${part}/model.json`, location.href).href;
+        const model = ml5.handPose({ maxHands: 2, modelType: type, detectorModelUrl: local("detector"), landmarkModelUrl: local("landmark") }, () => resolve(model));
       });
     }
-    return this.modelPromise;
+    if (type === this.modelType) this.modelPromise = this.modelPromises[type];
+    return this.modelPromises[type];
+  },
+
+  // 느린 컴퓨터면 가벼운 모델(lite)로 자동 전환
+  //   첫 결과가 나오기까지(준비 시간)는 빼고, 결과가 3번 온 뒤부터 4초 동안 손 인식 속도를 잼
+  //   20초가 지나도 결과가 3번이 안 오면 그것도 아주 느린 것으로 봄
+  watchSpeed(generation) {
+    if (this.modelType !== "full" || new URLSearchParams(location.search).has("full")) return;
+    this.frames = 0;
+    const startedAt = performance.now();
+    const waitWarm = () => {
+      if (generation !== this.generation || !this.el) return;
+      if (this.frames >= 3) return measure();
+      if (performance.now() - startedAt > 20000) return this.switchToLite(generation, 0);
+      setTimeout(waitWarm, 250);
+    };
+    const measure = () => {
+      this.frames = 0;
+      const t0 = performance.now();
+      setTimeout(() => {
+        if (generation !== this.generation || !this.el || this.modelType !== "full") return;
+        this.fps = this.frames / ((performance.now() - t0) / 1000);
+        if (this.fps < HAND_MIN_FPS) this.switchToLite(generation, this.fps);
+      }, 4000);
+    };
+    waitWarm();
+  },
+
+  async switchToLite(generation, fps) {
+    console.info(`손 인식 ${fps.toFixed(1)}fps → 가벼운 모델(lite)로 바꿈`);
+    this.modelType = "lite";
+    try { localStorage.setItem(HAND_MODEL_KEY, "lite"); } catch (err) { /* 이번 화면에서만 */ }
+    try { this.model.detectStop(); } catch (err) { /* 이미 멈춤 */ }
+    this.status = "가벼운 손 인식으로 바꾸는 중…";
+    const lite = await this.preloadModel("lite");
+    if (generation !== this.generation || !this.el) return;
+    this.model = lite;
+    this.status = "카메라에 두 주먹을 보여주세요";
+    lite.detectStart(this.el, (results) => { if (generation === this.generation) this.onResults(results); });
   },
 
   async start(onUpdate) {
@@ -117,6 +179,7 @@ const Hand = {
     this.model = model;
     this.status = "카메라에 두 주먹을 보여주세요";
     model.detectStart(this.el, (results) => { if(generation === this.generation) this.onResults(results); });
+    this.watchSpeed(generation);
   },
 
   stop() {
@@ -141,6 +204,7 @@ const Hand = {
   },
 
   onResults(results) {
+    this.frames++;
     if (!this.el) return;
     const now=performance.now();
     // A brief tracking dropout should not interrupt a sustained note.
