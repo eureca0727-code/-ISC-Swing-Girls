@@ -49,23 +49,38 @@ sessionBar.onclick = async (e) => {
   }
 };
 let autoBeat = 0;
+// 1·2인 모드에서 사람이 없는 악기를 밴드가 대신 연주 (매 박 똑같이 치면 기계 같아서, 스윙 리듬·짧은 프레이즈로)
+// 피아노: 마디마다 두 번만 '찰스턴' 식으로 가볍게 / 트럼펫: 2마디 부르고 2마디 쉼
+const AUTO_COMP = [[0, 3], [2, 6], [0, 3], [3, 6]]; // 마디 안 8분음표 위치 (0 = 1박, 3 = 2박 뒷박 …)
+const AUTO_PHRASES = [ // [2마디 안 8분음표 위치, TRUMPET_SCALE 번호, 길이(8분음표 수)]
+  [[0, 4, 1], [1, 5, 1], [2, 6, 2], [5, 5, 1], [6, 4, 3], [10, 3, 2], [12, 4, 4]],
+  [[1, 6, 1], [2, 7, 2], [4, 6, 1], [5, 5, 1], [6, 4, 2], [9, 2, 1], [10, 3, 4]],
+  [[0, 2, 2], [3, 3, 1], [4, 4, 2], [7, 5, 1], [8, 6, 4], [13, 5, 1], [14, 4, 2]],
+  [[2, 7, 1], [3, 8, 3], [7, 7, 1], [8, 6, 2], [11, 5, 1], [12, 4, 4]],
+];
 new Tone.Loop((time) => {
   if (scene !== 'play' || songEnded || sessionMode === 'trio') return;
-  const chord = Band.chordAtTime(time);
-  if (!humanInstrument('piano')) {
-    const notes = chord.voicings.mid;
-    Piano.attack(notes, .45, time);
-    Piano.release(notes, time + .25);
+  const eighth = Math.round(Tone.Transport.getTicksAtTime(time) / (Tone.Transport.PPQ / 2));
+  const bar = Math.floor(eighth / 8), inBar = eighth % 8;
+  const eighthSec = 30 / Tone.Transport.bpm.value;
+  if (!humanInstrument('piano') && AUTO_COMP[bar % 4].includes(inBar)) {
+    const notes = Band.chordAtTime(time).voicings.mid;
+    Piano.attack(notes, inBar === 0 ? .3 : .26, time);
+    Piano.release(notes, time + Math.min(.32, eighthSec * 1.4));
     Tone.Draw.schedule(() => Characters.accent('piano'), time);
   }
-  if (!humanInstrument('trumpet')) {
-    const note = TRUMPET_SCALE[[0, 2, 4, 3, 6, 4, 2, 1][autoBeat % 8]];
-    Trumpet.gain.gain.rampTo(.65, .05);
-    Trumpet.inst.triggerAttackRelease(note, .22, time, .5);
-    Tone.Draw.schedule(() => { skyNote(autoBeat % 8 / 7); Characters.accent('trumpet'); }, time);
+  if (!humanInstrument('trumpet') && Trumpet.inst && bar % 4 < 2) {
+    const phrase = AUTO_PHRASES[Math.floor(bar / 4) % AUTO_PHRASES.length];
+    const hit = phrase.find(([at]) => at === (bar % 4) * 8 + inBar);
+    if (hit) {
+      const [, step, length] = hit;
+      Trumpet.gain.gain.rampTo(.5, .05);
+      Trumpet.inst.triggerAttackRelease(TRUMPET_SCALE[step], length * eighthSec * .9, time, .42);
+      Tone.Draw.schedule(() => { skyNote(step / (TRUMPET_SCALE.length - 1)); Characters.accent('trumpet'); }, time);
+    }
   }
   autoBeat++;
-}, '4n').start(0);
+}, '8n').start(0);
 function skyNote(pitch) {
   if (scene === 'play') BassSky.pluck(Math.min(3, Math.floor(pitch * 4)), .8, performance.now());
 }
