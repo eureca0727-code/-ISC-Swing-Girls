@@ -10,7 +10,7 @@ const VideoCapture={
   try{
    if(!HTMLCanvasElement.prototype.captureStream||!this.mime())throw Error('이 브라우저는 MP4 화면 녹화를 지원하지 않아요. 최신 크롬에서 열어주세요.');
    await StageRecorder.init();
-   this.stream=StageRecorder.canvas.captureStream(24);
+   this.stream=StageRecorder.canvas.captureStream(REC_FPS);
    this.update();return true;
   }catch(error){this.error=error.message;this.update();return false;}
  },

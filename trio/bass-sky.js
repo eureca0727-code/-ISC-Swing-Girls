@@ -33,6 +33,12 @@ const BassSky = {
     if (this.mode !== song) { ctx.clearRect(0,0,1536,1024); this.bursts=[]; this.mode=song; }
     this.energy *= Math.exp(-dt / 16);
     this.cloudTravel += dt * (3 + this.energy * 15);
+    // 밤: 폭죽도 남은 빛도 없으면 한 번 지우고 쉼 (큰 캔버스를 매번 칠하지 않게)
+    if (song !== 'bebop' && !this.bursts.length && this.energy < .02) {
+      if (!this.resting) { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); this.resting = true; }
+      return;
+    }
+    this.resting = false;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.save();
     this.prepareSkyMask();

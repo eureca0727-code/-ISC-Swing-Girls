@@ -1,20 +1,22 @@
 // Compose the performance itself, without browser screen sharing or microphone capture.
+// 녹화 화면 크기·초당 장수: 느린 PC에서 게임 화면 + 손 인식 + 녹화가 겹치면 끊겨서 줄임 (예전 1080×720, 24장)
+const REC_W = 840, REC_H = 560, REC_FPS = 15;
 const StageRecorder = {
  canvas: null, ctx: null, frame: 0, last: 0,
  async init() {
   if (this.canvas) return;
   this.canvas = document.createElement('canvas');
-  this.canvas.width = 1080; this.canvas.height = 720;
+  this.canvas.width = REC_W; this.canvas.height = REC_H;
   this.ctx = this.canvas.getContext('2d');
   this.mask = new Image(); this.mask.src = 'assets/traffic/road-visibility.png';
   await this.mask.decode();
   this.traffic = document.createElement('canvas');
-  this.traffic.width = 1536; this.traffic.height = 1024;
+  this.traffic.width = REC_W; this.traffic.height = REC_H; // 영상 크기와 같게
  },
  start() {
   this.stop(); this.last = 0;
   const tick = now => {
-   if (now - this.last >= 1000 / 24) { this.last = now; this.draw(); }
+   if (now - this.last >= 1000 / REC_FPS) { this.last = now; this.draw(); }
    this.frame = requestAnimationFrame(tick);
   };
   this.draw(); this.frame = requestAnimationFrame(tick);
@@ -24,8 +26,8 @@ const StageRecorder = {
   const shell = document.getElementById('stage-shell'), bounds = shell.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   const ctx = this.ctx;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#101525'; ctx.fillRect(0, 0, 1080, 720);
-  ctx.scale(1080 / bounds.width, 720 / bounds.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#101525'; ctx.fillRect(0, 0, REC_W, REC_H);
+  ctx.scale(REC_W / bounds.width, REC_H / bounds.height);
   // Stable DOM order breaks equal z-index ties, just as it does in the displayed scene.
   const layers = [...shell.querySelectorAll('#stage-frame canvas, #bass-sky-layer, .traffic-lane, .character, .stage-billboard canvas, .stage-bass')];
   const layerStyle = el => getComputedStyle(el.closest('.stage-billboard') || el);
@@ -41,8 +43,8 @@ const StageRecorder = {
    let source = el;
    if (el.classList.contains('traffic-lane')) {
     const t = this.traffic.getContext('2d');
-    t.clearRect(0, 0, 1536, 1024); t.drawImage(el, 0, 0, 1536, 1024);
-    t.globalCompositeOperation = 'destination-in'; t.drawImage(this.mask, 0, 0, 1536, 1024);
+    t.clearRect(0, 0, REC_W, REC_H); t.drawImage(el, 0, 0, REC_W, REC_H);
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(this.mask, 0, 0, REC_W, REC_H);
     t.globalCompositeOperation = 'source-over'; source = this.traffic;
    }
    if (el.classList.contains('character')) {

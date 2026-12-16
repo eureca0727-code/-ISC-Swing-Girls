@@ -357,14 +357,44 @@ function introLettering(key, tone = 'light') {
   return `<img class="lettering-sprite" src="assets/lettering/cut/${file}" alt="${label}" draggable="false">`;
 }
 
+// 게임 화면: 차·폭죽 캔버스(1536×1024 세 장)와 캐릭터는 초당 30번만 그림 → 남는 힘을 손 인식·녹화에
+let lastStageDraw = 0;
 function animateStage(now) {
-  if (scene === 'tutorial' || (scene === 'play' && !songEnded)) Characters.tick();
-  if (scene === 'play' && !songEnded) {
+  const live = scene === 'play' && !songEnded;
+  if (scene === 'tutorial') Characters.tick();
+  else if (live && now - lastStageDraw >= 1000 / 30 - 3) {
+    lastStageDraw = now;
+    Characters.tick();
     Traffic.tick(now, Trumpet.playing && !songEnded, Trumpet.distance);
     BassSky.draw(now);
   }
   requestAnimationFrame(animateStage);
 }
+
+// 속도 확인용 표시: ` 키(숫자 1 왼쪽) 또는 주소 끝 ?perf
+const PerfOverlay = {
+  el: null, frames: 0, lastResults: 0, lastAt: 0,
+  toggle() {
+    if (this.el) { this.el.remove(); this.el = null; return; }
+    this.el = document.createElement('div');
+    this.el.className = 'perf-overlay';
+    document.body.append(this.el);
+    this.lastAt = performance.now(); this.frames = 0; this.lastResults = Hand.results;
+    const count = () => { if (!this.el) return; this.frames++; requestAnimationFrame(count); };
+    requestAnimationFrame(count);
+    const show = () => {
+      if (!this.el) return;
+      const now = performance.now(), sec = (now - this.lastAt) / 1000;
+      const fps = this.frames / sec, hand = (Hand.results - this.lastResults) / sec;
+      this.el.textContent = `화면 ${fps.toFixed(0)}fps · 손 인식 ${hand.toFixed(1)}회/초 (${Hand.modelType || '-'}) · 녹화 ${VideoCapture.recorder?.state || '없음'}`;
+      this.frames = 0; this.lastResults = Hand.results; this.lastAt = now;
+      setTimeout(show, 1000);
+    };
+    setTimeout(show, 1000);
+  },
+};
+if (new URLSearchParams(location.search).has('perf')) addEventListener('load', () => PerfOverlay.toggle());
+addEventListener('keydown', (event) => { if (event.code === 'Backquote' && !event.repeat) PerfOverlay.toggle(); });
 
 function finishIntro() {
   const exitingIntro=introEl;

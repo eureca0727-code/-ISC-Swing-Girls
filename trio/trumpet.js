@@ -51,7 +51,8 @@ const Hand = {
   modelPromise: null, // 지금 쓰는 손 인식 모델 (한 번만 불러와서 계속 씀, 카메라를 껐다 켜도 다시 안 받음)
   modelPromises: {},  // 모델 종류별 { full, lite }
   modelType: null,    // "full" | "lite"
-  frames: 0,          // 손 인식 결과가 온 횟수 (속도 재기용)
+  frames: 0,
+  results: 0,         // 손 인식 결과 총 횟수 (속도 표시용, 0으로 되돌리지 않음)          // 손 인식 결과가 온 횟수 (속도 재기용)
   fps: 0,
 
   chooseModelType() {
@@ -87,10 +88,13 @@ const Hand = {
   // 느린 컴퓨터면 가벼운 모델(lite)로 자동 전환
   //   첫 결과가 나오기까지(준비 시간)는 빼고, 결과가 3번 온 뒤부터 4초 동안 손 인식 속도를 잼
   //   20초가 지나도 결과가 3번이 안 오면 그것도 아주 느린 것으로 봄
+  // 연습 화면에서는 빨라도 게임 화면(그림·녹화가 많음)에서 느려질 수 있어서, 계속 4초마다 잼
+  // 처음 잴 때는 한 번만 느려도, 그 뒤에는 두 번 연속 느리면 가벼운 모델로 바꿈
   watchSpeed(generation) {
     if (this.modelType !== "full" || new URLSearchParams(location.search).has("full")) return;
     this.frames = 0;
     const startedAt = performance.now();
+    let first = true, slow = 0;
     const waitWarm = () => {
       if (generation !== this.generation || !this.el) return;
       if (this.frames >= 3) return measure();
@@ -103,7 +107,10 @@ const Hand = {
       setTimeout(() => {
         if (generation !== this.generation || !this.el || this.modelType !== "full") return;
         this.fps = this.frames / ((performance.now() - t0) / 1000);
-        if (this.fps < HAND_MIN_FPS) this.switchToLite(generation, this.fps);
+        slow = this.fps < HAND_MIN_FPS ? slow + 1 : 0;
+        if (slow >= (first ? 1 : 2)) return this.switchToLite(generation, this.fps);
+        first = false;
+        measure();
       }, 4000);
     };
     waitWarm();
@@ -205,6 +212,7 @@ const Hand = {
 
   onResults(results) {
     this.frames++;
+    this.results++;
     if (!this.el) return;
     const now=performance.now();
     // A brief tracking dropout should not interrupt a sustained note.
