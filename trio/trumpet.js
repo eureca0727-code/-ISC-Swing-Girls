@@ -39,6 +39,7 @@ const Hand = {
   dist: 0,         // 두 주먹 사이 거리 (손바닥 길이 몇 개만큼인지)
   level: 0,        // 덜 쥔 손의 쥔 정도 (0 = 폄, 1 = 꽉 쥠) = 소리 크기
   lost: 0,
+  lastTwoAt: -Infinity,
   onUpdate: null,
   generation: 0,
   modelPromise: null, // 손 인식 모델은 한 번만 불러와서 계속 씀 (카메라를 껐다 켜도 다시 안 받음)
@@ -67,6 +68,7 @@ const Hand = {
       this.status = "이 브라우저에서는 카메라를 쓸 수 없어요";
       return;
     }
+    this.error = "";
     this.status = "카메라 켜는 중…";
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -114,7 +116,7 @@ const Hand = {
     if (generation !== this.generation || !this.el) return;
     this.model = model;
     this.status = "카메라에 두 주먹을 보여주세요";
-    model.detectStart(this.el, (results) => this.onResults(results));
+    model.detectStart(this.el, (results) => { if(generation === this.generation) this.onResults(results); });
   },
 
   stop() {
@@ -139,11 +141,14 @@ const Hand = {
   },
 
   onResults(results) {
-    // 입에 댄 주먹은 얼굴에 일부 가려지므로 기준을 조금 낮춤
-    const found = (results || []).filter((h) => (h.confidence ?? 1) >= 0.5);
+    if (!this.el) return;
+    const now=performance.now();
+    // A brief tracking dropout should not interrupt a sustained note.
+    const found = (results || []).filter((h) => (h.confidence ?? 1) >= 0.4 && h.keypoints?.length >= 21);
     if (!found.length) {
       // 몇 프레임 연속으로 손이 안 보이면 손을 뗀 것으로 봄
-      if (++this.lost > 4 && this.hands.length) {
+      if (now - this.lastTwoAt > 180 && this.hands.length) {
+        this.status = "손이 보이지 않아요 · 밝은 곳에서 두 손을 가슴 앞에 보여주세요";
         this.hands = [];
         this.two = false;
         if (this.onUpdate) this.onUpdate(this);
@@ -184,13 +189,17 @@ const Hand = {
         h.level = o.level * 0.4 + h.level * 0.6;
       });
     }
+    if (next.length===1 && this.two && now-this.lastTwoAt<180 && next[0].level>LEVEL_OFF) return;
+    this.status=next.length>=2 ? '두 손 인식됨 · 주먹을 쥐면 연주' : '한 손만 보여요 · 두 손을 가슴 앞에 벌려주세요';
     this.hands = next;
     this.two = next.length >= 2;
     if (this.two) {
+      this.lastTwoAt = now;
       const [a, b] = next;
       // 픽셀 거리 ÷ 두 손의 손바닥 길이 평균
       const px = Math.hypot((a.palm.x - b.palm.x) * vw, (a.palm.y - b.palm.y) * vh);
-      this.dist = px / ((a.palmLen + b.palmLen) / 2);
+      const measured = px / ((a.palmLen + b.palmLen) / 2);
+      this.dist = this.dist ? this.dist*.3 + measured*.7 : measured;
       // 소리 크기 = 덜 쥔 손 (입에 댄 주먹은 늘 쥐어져 있으니, 뻗은 손을 쥐었다 폈다 하면 됨)
       this.level = Math.min(a.level, b.level);
     }

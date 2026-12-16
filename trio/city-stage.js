@@ -6,8 +6,11 @@ const CityStage = {
   height: 1000,
   get assetPath() { return document.getElementById('opening-art').src; },
   artwork: null,
+  bebopArtwork: null,
   litPanes: null,
   strikes: new Set(),
+  daySigns: new Map(),
+  signVersion: 0,
   frame: 0,
   wakeTimer: 0,
   foregroundAnchors: Object.freeze({
@@ -18,6 +21,7 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
+    this.bebopArtwork = loadImage("assets/city/bebop-clear-sky.png");
     this.litPanes = loadImage('assets/city/city-stage-lit.png?v=261209');
   },
 
@@ -32,6 +36,9 @@ const CityStage = {
 
   // 피아노 캐릭터가 도착한 건물의 창문을 모두 켬 (CITY_BUILDINGS 번호)
   lightBuilding(index, onset) {
+    if (song === 'bebop') {
+      this.daySigns.set(index, { onset, version: ++this.signVersion });
+    }
     const panes = CITY_LIGHT_FIXTURES.filter(f => f.building === index).flatMap(f => f.panes);
     const strike = { panes, onset, released: Infinity };
     this.strikes.add(strike);
@@ -55,13 +62,60 @@ const CityStage = {
 
   draw() {
     if (!this.artwork?.width) return;
-    const unlit = this.artwork.canvas;
+    const daytime = song === "bebop";
+    const unlit = (daytime && this.bebopArtwork?.width ? this.bebopArtwork : this.artwork).canvas;
     const ctx = drawingContext;
     ctx.save();
     ctx.scale(this.width / unlit.width, this.height / unlit.height);
     ctx.drawImage(unlit, 0, 0);
-    if (this.strikes.size) this.drawWindows(ctx, this.litPanes.canvas);
+    // The night window atlas belongs only to the original illustration.
+    if (!daytime && this.strikes.size) this.drawWindows(ctx, this.litPanes.canvas);
+    if (daytime) {
+      const now = Tone.immediate();
+      this.drawDaySigns(ctx, now);
+      for (const strike of this.strikes) {
+        if (now >= strike.released + 2) this.strikes.delete(strike);
+      }
+    }
     ctx.restore();
+  },
+
+  drawDaySigns(ctx, now) {
+    // Recolour the original sign pixels inside their exact silhouettes.
+    // No new boards, lettering, or building geometry.
+    if (!this.signLayers) {
+      const regions = [[325,240,85,290],[685,245,220,115],[125,425,105,65],[215,465,115,80],[1240,405,260,135],[475,590,100,80],[1085,485,125,85],[775,600,220,135]];
+      this.signLayers=regions.map(([x,y,w,h],region)=>{
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const c=canvas.getContext('2d');c.drawImage(this.bebopArtwork.canvas,x,y,w,h,0,0,w,h);
+        const pixels=c.getImageData(0,0,w,h), d=pixels.data;
+        for(let k=0;k<d.length;k+=4){
+          const r=d[k],g=d[k+1],b=d[k+2];
+          // Only the original green enamel / red lettering, never a rectangular crop.
+          const selected=region===0 ? g>r*1.07 && g>b*1.05 : r>g*1.5 && r>b*1.45;
+          if(!selected)d[k+3]=0;
+        }
+        c.putImageData(pixels,0,0);return {canvas,x,y};
+      });
+    }
+    const active = new Map();
+    let pending = false;
+    for (const [index, sign] of this.daySigns) {
+      if (now < sign.onset) { pending = true; continue; }
+      const region = [2,3,0,4,5,1,6,7][index];
+      if (!active.has(region) || active.get(region).version < sign.version) active.set(region, sign);
+    }
+    for (const [region, sign] of active) {
+      const layer=this.signLayers[region];
+      ctx.save();
+      const age=Math.max(0,now-sign.onset);
+      const flash=age<.9 ? Math.sin(Math.min(1,age/.12)*Math.PI/2)*Math.exp(-age*3) : 0;
+      if(age<.9)pending=true;
+      ctx.filter = `brightness(${1+flash*.9}) hue-rotate(${[45, 120, 200, 285][sign.version % 4]}deg) saturate(1.05)`;
+      ctx.drawImage(layer.canvas,layer.x,layer.y);
+      ctx.restore();
+    }
+    if (pending) this.requestFrame();
   },
 
   drawWindows(ctx, source) {

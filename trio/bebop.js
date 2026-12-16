@@ -104,9 +104,9 @@ function makeBebopBand(bandOut, on) {
   // 살짝 찌그러뜨리고(배음 추가) 고음을 올려서 "쨍" 하게
   const brassEQ = new Tone.Filter({ type: "highshelf", frequency: 2000, gain: 8 }).connect(bandOut);
   const brassComp = new Tone.Compressor(-22, 5).connect(brassEQ);
-  const brassBite = new Tone.Distortion({ distortion: 0.25, wet: 0.35, oversample: "2x" }).connect(brassComp);
+  const brassBite = new Tone.Distortion({ distortion: 0, wet: 0, oversample: "2x" }).connect(brassComp);
   const trumpets = new Tone.Sampler({ urls: TRUMPET_URLS, baseUrl: TRUMPET_BASE, release: 0.06 }).connect(brassBite);
-  trumpets.volume.value = -4;
+  trumpets.volume.value = -15;
   // 저음 금관: 필터가 확 열렸다 닫히는 "뺙!" 소리
   const lowBrass = new Tone.PolySynth(Tone.MonoSynth, {
     oscillator: { type: "sawtooth" },
@@ -145,7 +145,7 @@ function makeBebopBand(bandOut, on) {
   let answering = false;
   let ended = false;
 
-  return new Tone.Sequence((time, step) => {
+  const sequence = new Tone.Sequence((time, step) => {
     // 화면이 잠깐 멈췄다 풀리면 밀린 음이 한꺼번에 나지 않게 건너뜀
     if (ended || time < Tone.immediate()) return;
     const e8 = 60 / Tone.Transport.bpm.value / 2; // 8분음표 길이(초)
@@ -270,8 +270,8 @@ function makeBebopBand(bandOut, on) {
       bongo.triggerAttackRelease(n, "16n", time, v * loud * (0.85 + Math.random() * 0.3));
     }
 
-    // ---- 베이스 ---- (참여자가 베이스를 치는 동안엔 쉼)
-    if (time >= Band.humanBassUntil) {
+    // ---- 베이스 ---- (모든 모드에서 자동 반주)
+    { // Automatic backing continues during manual bass playing.
       const shoutBar = section === "HEAD" && (SHOUTS[pos] || SHOUTS[pos - 1]);
       const riffBar = section === "INTRO" || shoutBar || (section === "SOLO" && pos >= 28);
       if (stopBar) {
@@ -326,4 +326,6 @@ function makeBebopBand(bandOut, on) {
     }
     // 솔로 구간엔 관악이 없음 → 참여자 소리가 묻히지 않게 (리듬 섹션만 받쳐줌)
   }, [0, 1, 2, 3, 4, 5, 6, 7], "8n");
+  return ownBandResources(sequence, [drums, walk, trumpets, lowBrass,
+    brassBite, brassComp, brassEQ, crash, crashFilter, tom, bongo, snap, snapFilter]);
 }

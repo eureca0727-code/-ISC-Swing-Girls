@@ -11,6 +11,7 @@ function setupAudio() {
   //   bus 음량을 낮춤 → 리미터 → 맨 끝 부드러운 클리퍼(tanh: 출력이 절대 1을 안 넘고 둥글게 눌림)
   //   (브라우저 리미터는 자동으로 소리를 키우는 특성이 있어 혼자서는 1을 넘음 → 측정 1.93)
   const softClip = new Tone.WaveShaper((x) => Math.tanh(x), 4096).toDestination();
+  ShowRecording.attach(softClip);
   const limiter = new Tone.Limiter(-4).connect(softClip);
   const bus = new Tone.Gain(0.55).connect(limiter);
   window.__masterTap = limiter; // (측정용) 클리퍼 직전 소리
@@ -37,7 +38,8 @@ const Band = {
   lastPress: -Infinity,
   lastFill: -Infinity,
   activity: 0,         // 0~1, 최근에 얼마나 많이 쳤는지
-  humanBassUntil: -Infinity, // 이 시각까지는 사람이 베이스를 치는 중 → 자동 베이스 쉼
+  autoBassEnabled: true,
+  autoBassOutputs: [],
   ended: false,        // 정해진 곡이 끝났나
   form: null,          // 정해진 곡이면 마디별 { section, chord } 목록 (null = 4마디 진행 무한 반복)
 
@@ -119,6 +121,7 @@ function makeDrums(out) {
   return {
     kit,
     ride,
+    dispose() { kit.dispose(); ride.dispose(); rideFilter.dispose(); },
     // 평소 패턴. accent = 필인 다음 마디 첫 박을 크게
     normal(time, step, accent) {
       if (step in RIDE) {
@@ -148,12 +151,14 @@ function makeDrums(out) {
 // ---------- 워킹 베이스 ----------
 // 1박 근음 → 2박 3도/5도 → 3박 5도/옥타브 → 4박 다음 코드 근음으로 반음 접근
 function makeBass(out) {
+  const autoOut = new Tone.Gain(Band.autoBassEnabled ? 1 : 0).connect(out);
+  Band.autoBassOutputs.push(autoOut);
   const bass = new Tone.MonoSynth({
     oscillator: { type: "triangle" },
     envelope: { attack: 0.004, decay: 0.45, sustain: 0.18, release: 0.25 },
     filter: { type: "lowpass", Q: 1.2 },
     filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.28, baseFrequency: 150, octaves: 3 },
-  }).connect(out);
+  }).connect(autoOut);
   bass.volume.value = 0; // 자동 워킹 베이스도 조금 크게
 
   let last = 40;
@@ -191,6 +196,11 @@ function makeBass(out) {
     bass.triggerAttackRelease(Tone.Frequency(midi, "midi").toNote(), Tone.Time("4n").toSeconds() * 0.92, time, vel);
     return midi;
   };
+  walk.dispose = () => {
+    bass.dispose(); autoOut.dispose();
+    const index = Band.autoBassOutputs.indexOf(autoOut);
+    if (index !== -1) Band.autoBassOutputs.splice(index, 1);
+  };
   walk.synth = bass; // 정해진 곡에서 베이스 리프를 칠 때 같은 악기를 씀
   return walk;
 }
@@ -204,7 +214,7 @@ function makeBand(bandOut, on) {
   let filling = false;
   let accentNext = false;
 
-  return new Tone.Sequence((time, step) => {
+  const sequence = new Tone.Sequence((time, step) => {
     // After a stalled frame, expired hits would all be clamped to the same
     // audio instant. Resume the groove on the next playable subdivision.
     if (time < Tone.immediate()) return;
@@ -249,11 +259,26 @@ function makeBand(bandOut, on) {
 
     if (step % 2 === 0) {
       const beatIdx = Math.round(Tone.Transport.getTicksAtTime(time) / Tone.Transport.PPQ);
-      const bassMidi = time >= Band.humanBassUntil ? walk(time, beatIdx) : null;
+      const bassMidi = walk(time, beatIdx);
       if (on.bass && bassMidi !== null) Tone.Draw.schedule(() => on.bass(bassMidi, beatIdx), time); // 화면이 베이스 음에 맞춰 반응
       const chord = Band.chordAt(beatIdx);
       const next = Band.chordAt(beatIdx + 4 - (beatIdx % 4));
       Tone.Draw.schedule(() => on.beat(step / 2, chord, next), time); // 화면 표시를 소리와 맞춤
     }
   }, [0, 1, 2, 3, 4, 5, 6, 7], "8n");
+  return ownBandResources(sequence, [drums, walk]);
+}
+
+// A Sequence only owns its timeline; explicitly release the instruments it drives.
+function ownBandResources(sequence, resources) {
+  const disposeSequence = sequence.dispose.bind(sequence);
+  let released = false;
+  sequence.dispose = () => {
+    if (released) return sequence;
+    released = true;
+    disposeSequence();
+    for (const resource of resources) resource.dispose();
+    return sequence;
+  };
+  return sequence;
 }

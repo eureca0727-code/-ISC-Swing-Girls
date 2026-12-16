@@ -1,104 +1,163 @@
-// Sky coordinates in the 1536 × 1024 illustration. Each pair belongs to one bass string.
+// Audio gestures add energy; rapid plucks never restart or erase existing motion.
 const BassSky = {
-  stars: [[108, 48], [288, 96], [520, 68], [869, 80], [1166, 157], [64, 155], [615, 190]]
-    .map(([x, y]) => ({ x, y, at: -Infinity, from: 0, peak: 0 })),
-  pairs: [[0, 5], [1, 2], [6, 3], [4, 3]],
-  // Start and end on open sky. The first track reproduces the approved meteor frame.
-  tracks: [[1020, 32, 821, 165], [630, 39, 480, 127], [288, 38, 145, 117]],
-  trackIndex: -1,
-  meteorAt: -Infinity,
-  until: 0,
-  ctx: null,
-
-  start() {
-    this.ctx = document.getElementById('bass-sky-layer').getContext('2d');
-  },
-
-  brightness(star, now) {
-    const age = Math.max(0, now - star.at);
-    if (age < 85) return star.from + (star.peak - star.from) * (age / 85);
-    return star.peak * Math.max(0, 1 - (age - 85) / 900) ** 2;
-  },
-
+  ctx: null, bursts: [], energy: 0, lastFrame: 0, lastBurst: -Infinity, burstIndex: 0,
+  cloudTravel: 0, hue: 0, mode: null, dayHits: [], birds: [], lastBird: -Infinity,
+  start() { this.ctx = document.getElementById('bass-sky-layer').getContext('2d'); },
   pluck(string, velocity, now) {
-    const [primary, echo] = this.pairs[string % 4];
-    const strength = 0.45 + 0.55 * velocity;
-    for (const index of [primary, echo]) {
-      const star = this.stars[index];
-      star.from = this.brightness(star, now);
-      star.peak = Math.max(star.from, strength * (index === primary ? 1 : 0.55));
-      star.at = now;
+    this.energy = Math.min(1, this.energy + .14 + velocity * .12);
+    this.hue = string % 4;
+    if (song === 'bebop') {
+      this.dayHits.push({at:now, string:string%4, strength:velocity});
+      this.dayHits=this.dayHits.slice(-32);
+      if(now-this.lastBird>700){this.lastBird=now;this.birds.push({at:now,y:70+(string%4)*27,color:['#fff0cb','#ffd3ae','#c7e9f1','#efd7f5'][string%4]});this.birds=this.birds.slice(-8);}
     }
-    if (now - this.meteorAt >= 1600) {
-      this.meteorAt = now;
-      this.trackIndex = (this.trackIndex + 1) % this.tracks.length;
+    if (song !== 'bebop' && now - this.lastBurst > 420) {
+      this.spawnBurst(now, velocity);
     }
-    this.until = now + 1000;
   },
-
+  spawnBurst(now, strength) {
+    const i=this.burstIndex++;
+    // Visit the full skyline independently of which note is played.
+    const positions=[[125,145],[290,100],[455,150],[610,115],[780,150],[940,115],[1090,155],[1210,115],[690,180]];
+    const [baseX,baseY]=positions[(i*4)%positions.length];
+    const x=baseX+(Math.random()-.5)*65, y=baseY+(Math.random()-.5)*24;
+    this.lastBurst=now;
+    this.bursts.push({at:now,x,y,kind:i%4,strength,hue:(i*137.508+38)%360,seed:Math.random()*6});
+    this.bursts=this.bursts.slice(-8);
+  },
   draw(now) {
-    if (!this.until) return;
+    if (!this.ctx) return;
     const ctx = this.ctx;
+    const dt = Math.min(.1, Math.max(0, (now - (this.lastFrame || now)) / 1000));
+    this.lastFrame = now;
+    if (this.mode !== song) { ctx.clearRect(0,0,1536,1024); this.bursts=[]; this.mode=song; }
+    this.energy *= Math.exp(-dt / 16);
+    this.cloudTravel += dt * (3 + this.energy * 15);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    if (now >= this.until) {
-      this.until = 0;
-      return;
+    ctx.save();
+    this.prepareSkyMask();
+    if (song === 'bebop') this.drawDay(ctx, now);
+    else this.drawNight(ctx, now);
+    if (this.skyMask) {
+      ctx.globalCompositeOperation='destination-in';
+      ctx.drawImage(this.skyMask,0,0);
     }
-    for (const star of this.stars) {
-      const level = this.brightness(star, now);
-      if (level <= 0) continue;
-      const glow = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, 9);
-      glow.addColorStop(0, 'rgba(248,249,253,.94)');
-      glow.addColorStop(0.14, 'rgba(243,246,251,.72)');
-      glow.addColorStop(0.31, 'rgba(234,238,249,.22)');
-      glow.addColorStop(0.65, 'rgba(226,233,248,.06)');
-      glow.addColorStop(1, 'rgba(226,233,248,0)');
-      ctx.globalAlpha = level;
-      ctx.fillStyle = glow;
-      ctx.fillRect(star.x - 9, star.y - 9, 18, 18);
-    }
-    ctx.globalAlpha = 1;
-    this.drawMeteor(now - this.meteorAt);
+    ctx.restore();
   },
-
-  // 유성: 굵은 꼬리 + 바깥 빛 번짐 + 머리의 밝은 빛 (시연 화면에서 잘 보이게 크게)
-  drawMeteor(age) {
-    const flight = 640, persistence = 520;
-    if (age <= 0 || age >= flight + persistence) return;
-    const [x0, y0, x1, y1] = this.tracks[this.trackIndex];
-    // Each point is born when the tip passes it and expires after the same lifetime.
-    // Once the tip stops, the tail keeps advancing until the last point disappears.
-    const oldest = Math.max(0, age - persistence), newest = Math.min(flight, age);
-    const tailX = x0 + (x1 - x0) * oldest / flight, tailY = y0 + (y1 - y0) * oldest / flight;
-    const tipX = x0 + (x1 - x0) * newest / flight, tipY = y0 + (y1 - y0) * newest / flight;
-    const ctx = this.ctx;
-    const trail = ctx.createLinearGradient(tailX, tailY, tipX, tipY);
-    for (const fraction of [0, 0.5, 1]) {
-      const born = oldest + fraction * (newest - oldest);
-      const remaining = Math.max(0, 1 - (age - born) / persistence);
-      trail.addColorStop(fraction, `rgba(242,245,251,${0.87 * remaining ** 2})`);
-    }
-    ctx.lineCap = 'round';
-    // 바깥 빛 번짐 (넓고 흐리게) → 안쪽 꼬리 (굵고 밝게)
-    for (const [width, alpha] of [[14, 0.22], [4.5, 1]]) {
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = trail;
-      ctx.lineWidth = width;
+  prepareSkyMask() {
+    if (this.maskSong === song) return;
+    const art = song === 'bebop' ? CityStage.bebopArtwork : CityStage.artwork;
+    if (!art?.canvas) return;
+    const mask=document.createElement('canvas');mask.width=1536;mask.height=1024;
+    const c=mask.getContext('2d');c.drawImage(art.canvas,0,0,1536,1024);
+    const pixels=c.getImageData(0,0,1536,1024), data=pixels.data;
+    const seen=new Uint8Array(1536*1024), queue=new Int32Array(1536*1024);let head=0,tail=0;
+    const visit=(i)=>{if(i<0||i>=seen.length||seen[i])return;seen[i]=1;const k=i*4;
+      if(data[k+2]>data[k]*1.13 && data[k+2]>data[k+1]*1.02)queue[tail++]=i;};
+    for(let x=0;x<1536;x++)visit(x);
+    const alpha=new Uint8Array(seen.length);
+    while(head<tail){const i=queue[head++];alpha[i]=255;if(i%1536)visit(i-1);if(i%1536<1535)visit(i+1);visit(i-1536);visit(i+1536);}
+    for(let i=0;i<alpha.length;i++){data[i*4]=data[i*4+1]=data[i*4+2]=255;data[i*4+3]=alpha[i];}
+    c.putImageData(pixels,0,0);this.skyMask=mask;this.maskSong=song;
+  },
+  drawDay(ctx, now) {
+    const e = this.energy;
+    this.dayHits=this.dayHits.filter(hit=>now-hit.at<3000);
+    const pulses=[0,0,0,0];
+    for(const hit of this.dayHits){const age=(now-hit.at)/1000;
+      pulses[hit.string]+=Math.sin(Math.min(1,age/.18)*Math.PI/2)*Math.exp(-age*1.7)*hit.strength;}
+    for(let i=0;i<4;i++)pulses[i]=Math.min(1.8,pulses[i]);
+    // Clouds remain visible at rest, and drift further as playing accumulates.
+    const sunX=880, sunY=90;
+    const halo=ctx.createRadialGradient(sunX,sunY,18,sunX,sunY,130+e*40);
+    halo.addColorStop(0,`rgba(255,233,160,${.25+e*.45})`);halo.addColorStop(1,'rgba(255,224,135,0)');
+    ctx.fillStyle=halo;ctx.fillRect(0,0,1536,1024);
+    ctx.fillStyle=`rgba(255,235,174,${.6+e*.35})`;
+    ctx.beginPath();ctx.arc(sunX,sunY,27+e*8+pulses[3]*20,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(sunX,sunY);ctx.rotate(now/9000);
+    ctx.strokeStyle=`rgba(255,239,180,${.25+pulses[3]*.35})`;ctx.lineWidth=3;
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(Math.cos(a)*48,Math.sin(a)*48);ctx.lineTo(Math.cos(a)*(63+pulses[3]*20),Math.sin(a)*(63+pulses[3]*20));ctx.stroke();}ctx.restore();
+    for(let i=0;i<3;i++) {
+      const x=-120+((i*550+this.cloudTravel) % 1800), y=60+(i%2)*65;
+      ctx.save();ctx.translate(x,y);ctx.scale(1+e*.1+pulses[i]*.38,1+e*.06+pulses[i]*.28);
+      ctx.translate(0,-pulses[i]*12);
+      ctx.fillStyle=['#fff0d2','#ffe9d9','#fff6e1'][i];ctx.globalAlpha=Math.min(1,.8+pulses[i]*.12);
       ctx.beginPath();
-      ctx.moveTo(tailX, tailY);
-      ctx.lineTo(tipX, tipY);
-      ctx.stroke();
+      ctx.moveTo(-75,18);ctx.bezierCurveTo(-110,14,-90,-8,-60,-7);
+      ctx.bezierCurveTo(-65,-38,-10,-43,3,-18);
+      ctx.bezierCurveTo(21,-30,51,-18,48,-3);
+      ctx.bezierCurveTo(85,-12,102,13,77,21);
+      ctx.bezierCurveTo(25,30,-35,28,-75,18);ctx.fill();ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    // 머리: 날아가는 동안만 밝게 빛나는 점
-    if (age < flight) {
-      const head = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 16);
-      head.addColorStop(0, 'rgba(255,255,255,1)');
-      head.addColorStop(0.25, 'rgba(245,248,255,.85)');
-      head.addColorStop(0.6, 'rgba(225,235,255,.25)');
-      head.addColorStop(1, 'rgba(225,235,255,0)');
-      ctx.fillStyle = head;
-      ctx.fillRect(tipX - 16, tipY - 16, 32, 32);
+    this.birds=this.birds.filter(b=>now-b.at<11000);
+    for(const bird of this.birds){
+      const t=(now-bird.at)/1000,x=-50+t*155,y=bird.y+Math.sin(t*2)*12;
+      ctx.save();ctx.translate(x,y);ctx.fillStyle=bird.color;
+      ctx.beginPath();ctx.ellipse(0,0,12,7,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(10,-4,6,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=bird.color;ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(-4,-2);ctx.quadraticCurveTo(-14,-15-Math.sin(t*12)*10,-22,-7-Math.sin(t*12)*13);ctx.stroke();
+      ctx.fillStyle='#df9b43';ctx.beginPath();ctx.moveTo(15,-5);ctx.lineTo(23,-2);ctx.lineTo(15,0);ctx.fill();
+      ctx.fillStyle='#273344';ctx.beginPath();ctx.arc(12,-6,1.5,0,Math.PI*2);ctx.fill();ctx.restore();
     }
   },
+  drawNight(ctx, now) {
+    if(this.energy>.18 && now-this.lastBurst>950)this.spawnBurst(now, .5+this.energy*.4);
+    // Broad colour wash builds slowly under delicate gold/lilac fireworks.
+    const wash=ctx.createRadialGradient(700,90,10,700,90,600);
+    wash.addColorStop(0,`rgba(110,75,180,${this.energy*.32})`);wash.addColorStop(1,'rgba(55,45,130,0)');
+    ctx.fillStyle=wash;ctx.fillRect(0,0,1536,1024);
+    this.bursts=this.bursts.filter(b=>now-b.at<5800);
+    ctx.globalCompositeOperation='screen';
+    for(const b of this.bursts) {
+      const age=(now-b.at)/1000;
+      // A rising spark opens into a layered chrysanthemum, then falls under gravity.
+      const launch=.65;
+      if(age<launch){
+        const y=330-(330-b.y)*age/launch;
+        const trail=ctx.createLinearGradient(b.x,y,b.x,y+70);
+        trail.addColorStop(0,'rgba(255,232,166,.95)');trail.addColorStop(1,'rgba(255,211,140,0)');
+        ctx.strokeStyle=trail;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,y);ctx.lineTo(b.x,y+70);ctx.stroke();continue;
+      }
+      const t=age-launch, fade=Math.pow(Math.max(0,1-t/5.15),1.2);
+      // A short bloom lights the whole burst; three depths keep its centre alive.
+      const glow=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,90+t*10);
+      glow.addColorStop(0,`hsla(${b.hue},95%,85%,${Math.exp(-t*4)*.55})`);
+      glow.addColorStop(1,`hsla(${b.hue},90%,65%,0)`);
+      ctx.fillStyle=glow;ctx.fillRect(b.x-150,b.y-150,300,300);
+      const count=168;
+      for(let i=0;i<count;i++) {
+        const layer=i%3;
+        // Natural round bursts: fill the whole bloom, without rings or star outlines.
+        const angle=i*2.3999632297+b.seed;
+        const noise=Math.sin(i*127.1+b.seed*31.7)*43758.5453;
+        const scatter=noise-Math.floor(noise);
+        const speed=(28+104*Math.sqrt(scatter))*(.8+b.strength*.3)*(b.kind===3?.9:1);
+        const gravity=b.kind===3?17:11;
+        const point=(at)=>{
+          const d=speed*(1-Math.exp(-at*1.05));
+          return [b.x+Math.cos(angle)*d,b.y+Math.sin(angle)*d+at*at*gravity];
+        };
+        const [x,y]=point(t);
+        const hue=b.hue+(layer===1?24:layer===2?-12:0);
+        // Reconstruct curved trails instead of drawing a thin outline or clearing older bursts.
+        ctx.strokeStyle=`hsla(${hue},88%,77%,${fade*(layer===0?.8:.62)})`;
+        ctx.lineWidth=layer===0?1.6:1.15;
+        ctx.beginPath();
+        for(let j=0;j<=4;j++){
+          const [px,py]=point(Math.max(0,t-(1-j/4)*(b.kind===3?.65:.38)));
+          if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+        }
+        ctx.stroke();
+        const shimmer=.7+.3*Math.sin(i+t*9)**2;
+        ctx.fillStyle=`hsla(${hue},90%,90%,${fade*shimmer})`;
+        ctx.beginPath();ctx.arc(x,y,layer===0?1.9:1.3,0,Math.PI*2);ctx.fill();
+        if(i%7===0){
+          ctx.fillStyle=`hsla(${hue},95%,75%,${fade*.1})`;
+          ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+    ctx.globalCompositeOperation='source-over';
+  }
 };

@@ -1,0 +1,15 @@
+{
+  "name": "swingchako-exhibition",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-exhibition.mjs",
+    "test": "node --test tests/recordings.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  },
+  "overrides": {
+    "zod": "4.6.6"
+  }
+}

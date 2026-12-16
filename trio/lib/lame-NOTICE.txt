@@ -1,0 +1,5 @@
+lamejs 1.2.1 — Alex Zhukov and contributors
+Unmodified standalone browser library, LGPL-3.0.
+Source: https://github.com/zhuker/lamejs/tree/1.2.1
+Package source: https://registry.npmjs.org/lamejs/-/lamejs-1.2.1.tgz
+License: lame-LICENSE.txt

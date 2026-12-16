@@ -1,0 +1,14 @@
+.git
+.vercel
+.env*
+node_modules
+dist
+demo
+poster
+tests
+trio/qa
+trio/assets/city/bebop-day.png
+trio/assets/city/bebop-day-clean.png
+trio/assets/city/bebop-day-empty-road.png
+EXHIBITION.md
+README.md

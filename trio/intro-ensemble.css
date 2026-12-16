@@ -1,0 +1,20 @@
+/* Optional opening treatment; remove this stylesheet to restore the base design. */
+.intro-screen.is-title { background:#10101e; }
+.is-title .intro-content {
+ position:relative; z-index:1; width:86%; height:82%;
+ justify-content:center; gap:clamp(7px,1.5vh,16px);
+}
+.is-title .intro-logo { width:min(50%,440px); max-height:27%; object-fit:contain; flex-shrink:1; }
+.intro-tagline { margin:0; color:#ead5ae; font:400 clamp(13px,1.5vw,19px)/1.6 'Gowun Dodum',sans-serif; letter-spacing:.06em; text-align:center; }
+.intro-ensemble { display:flex; align-items:flex-end; justify-content:center; gap:5%; width:min(76%,620px); height:clamp(100px,25vh,230px); max-height:34%; }
+.intro-ensemble img { width:30%; height:100%; object-fit:contain; transform-origin:50% 88%; animation:ensemble-sway 2.4s ease-in-out infinite; filter:drop-shadow(0 10px 14px #0005); }
+.intro-ensemble img:nth-child(2) { animation-delay:-.8s; }
+.intro-ensemble img:nth-child(3) { animation-delay:-1.6s; }
+.is-title .cartoon-start { flex-shrink:0; margin-top:4px; }
+.intro-spotlights { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.intro-spotlights::after { content:''; position:absolute; inset:45% 12% 8%; border-radius:50%; background:radial-gradient(ellipse,rgba(210,159,82,.13),transparent 68%); }
+.intro-spotlights i { position:absolute; top:-18%; left:5%; width:65%; height:135%; transform-origin:50% 0; background:conic-gradient(from 161deg at 50% 0%,transparent 0deg,rgba(235,188,112,.09) 9deg,rgba(235,188,112,.03) 23deg,transparent 38deg); animation:intro-light-drift 14s ease-in-out infinite alternate; }
+.intro-spotlights i:nth-child(2) { left:36%; animation-delay:-7s; opacity:.7; }
+@keyframes ensemble-sway { 0%,100% {transform:translateY(0) rotate(-2deg);} 50% {transform:translateY(-5px) rotate(2deg);} }
+@keyframes intro-light-drift { from {transform:rotate(-13deg);opacity:.5;} to {transform:rotate(12deg);opacity:1;} }
+@media(prefers-reduced-motion:reduce) { .intro-ensemble img,.intro-spotlights i { animation:none; } }

@@ -25,7 +25,7 @@ const BassPad = {
     // 손가락으로 튕긴 콘트라베이스 느낌: 짧고 둥근 소리
     this.synth = new Tone.MonoSynth({
       oscillator: { type: "triangle" },
-      envelope: { attack: 0.002, decay: 0.7, sustain: 0.12, release: 0.3 },
+      envelope: { attack: 0.012, decay: 0.7, sustain: 0.12, release: 0.3 },
       filter: { type: "lowpass", Q: 1.5 },
       filterEnvelope: { attack: 0.001, decay: 0.18, sustain: 0.3, baseFrequency: 180, octaves: 3.4 }, // 노트북 스피커에서도 들리게 조금 밝게
     }).connect(output);
@@ -104,13 +104,13 @@ const BassPad = {
     if (Band.ended || nowMs - this.lastPluck < 70) return; // 같은 줄을 문질러도 한 번만
     this.lastPluck = nowMs;
     const t = Band.noteTime();
+    if (t <= (this.lastScheduled ?? -Infinity)) return;
+    this.lastScheduled = t;
     const chord = Band.chordAtTime(t);
     const midi = this.wheelNotesFor(chord)[k]; // k 0~3 = 줄, 4~7 = 한 옥타브 위 (마우스 휠)
     const dur = Tone.Time("4n").toSeconds() * 1.1;
     this.synth.triggerAttackRelease(Tone.Frequency(midi, "midi").toNote(), dur, t, velocity);
     Band.registerPress(t);
-    // 2마디 동안 자동 워킹 베이스를 쉬게 함
-    Band.humanBassUntil = t + (60 / Tone.Transport.bpm.value) * 8;
     Tone.Draw.schedule(() => {
       this.hit[k % 4] = performance.now(); // 옥타브 위 음은 같은 줄이 떨림
       if (k === this.sel) this.selHit = performance.now();

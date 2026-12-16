@@ -1,0 +1,108 @@
+// Session controls and bounded visual feedback; audio follows Transport time.
+let sessionMode = 'trio';
+function humanInstrument(id) { return sessionMode === 'trio' || sessionMode.split('+').includes(id); }
+function syncHumanBass() {
+  Band.autoBassEnabled = true;
+  for (const output of Band.autoBassOutputs) output.gain.rampTo(Band.autoBassEnabled ? 1 : 0, .06);
+}
+
+let swingEndEvent = null;
+function scheduleSwingEnding() {
+  if (swingEndEvent !== null) Tone.Transport.clear(swingEndEvent);
+  swingEndEvent = null;
+  if (song === 'swing') swingEndEvent = Tone.Transport.scheduleOnce((time) => { Tone.Draw.schedule(() => { if (!songEnded && song === 'swing') endSong(); }, time); }, 90);
+}
+
+const sessionBar = document.createElement('nav');
+sessionBar.className = 'session-bar';
+sessionBar.innerHTML = '<button data-action="reset">↺ 처음부터</button><label>연주 모드 <select aria-label="연주 모드"><option value="trio">3인 합주</option><option value="piano+trumpet">2인 · 피아노 + 트럼펫</option><option value="piano+bass">2인 · 피아노 + 베이스</option><option value="trumpet+bass">2인 · 트럼펫 + 베이스</option><option value="piano">1인 · 피아노</option><option value="trumpet">1인 · 트럼펫</option><option value="bass">1인 · 베이스</option></select></label><button data-action="swing">밤 · 스윙</button><button data-action="bebop">낮 · 비밥</button><button data-action="camera">카메라 다시 연결</button><button data-action="end">공연 끝내기</button>';
+document.body.append(sessionBar);
+sessionBar.querySelector('select').onchange = (e) => {
+  [...held.keys()].forEach(release);
+  sessionMode = e.target.value;
+  syncHumanBass();
+  if (Trumpet.playing) Trumpet.stop();
+  if (scene === 'play') {
+    Band.accompanimentEnabled = true;
+    backingOutput.gain.rampTo(Band.accompanimentEnabled ? 1 : 0, .2);
+  }
+};
+sessionBar.onclick = async (e) => {
+  const action = e.target.dataset.action;
+  if (action === 'reset') { await goHome();return; }
+  if (action === 'camera') { stopTrumpetInput(); Hand.error = ''; startTrumpetInput(); return; }
+  if (scene !== 'play') return;
+  if (action === 'end') endSong();
+  if (action === 'swing' || action === 'bebop') {
+    if (songEnded) await ShowRecording.finish();
+    if (Trumpet.playing) Trumpet.stop();
+    [...held.keys()].forEach(release);
+    Tone.Transport.stop();
+    if (bandEngine) bandEngine.dispose();
+    songEnded = false;
+    cueEnd.hidden = true;
+    Band.form = null;
+    Tone.Transport.bpm.value = action === 'bebop' ? 168 : 108;
+    Tone.Transport.swing = action === 'bebop' ? .15 : .5;
+    chooseSong(action);
+    finishIntro();
+  }
+};
+let autoBeat = 0;
+new Tone.Loop((time) => {
+  if (scene !== 'play' || songEnded || sessionMode === 'trio') return;
+  const chord = Band.chordAtTime(time);
+  if (!humanInstrument('piano')) {
+    const notes = chord.voicings.mid;
+    Piano.attack(notes, .45, time);
+    Piano.release(notes, time + .25);
+    Tone.Draw.schedule(() => Characters.accent('piano'), time);
+  }
+  if (!humanInstrument('trumpet')) {
+    const note = TRUMPET_SCALE[[0, 2, 4, 3, 6, 4, 2, 1][autoBeat % 8]];
+    Trumpet.gain.gain.rampTo(.65, .05);
+    Trumpet.inst.triggerAttackRelease(note, .22, time, .5);
+    Tone.Draw.schedule(() => { skyNote(autoBeat % 8 / 7); Characters.accent('trumpet'); }, time);
+  }
+  autoBeat++;
+}, '4n').start(0);
+function skyNote(pitch) {
+  if (scene === 'play') BassSky.pluck(Math.min(3, Math.floor(pitch * 4)), .8, performance.now());
+}
+const originalPluck = BassPad.pluck.bind(BassPad);
+BassPad.pluck = (k, velocity) => {
+  if (scene === 'play' && !humanInstrument('bass')) return;
+  originalPluck(k, velocity);
+};
+const originalPress = press;
+press = (code, strong) => {
+  if (scene === 'play' && !humanInstrument('piano')) return;
+  originalPress(code, strong);
+};
+const originalTick = Characters.tick.bind(Characters);
+Characters.tick = () => {
+  originalTick();
+  document.getElementById('stage-shell').classList.toggle('daytime', song === 'bebop');
+  sessionBar.querySelectorAll('[data-action]:not([data-action="reset"]):not([data-action="camera"]):not([data-action="video"])').forEach(b => { b.disabled = scene !== 'play'; });
+  const c = Characters.list.trumpet;
+  if (!c || scene !== 'play' || songEnded || Characters.dragging === 'trumpet') return;
+  // Pavement path in illustration coordinates: far left → near corner → far right.
+  const phase = (performance.now() / 1000 % 48) / 12;
+  const u = phase < 2 ? phase : 4 - phase;
+  const path = [[110, 515], [635, 800], [1420, 535]];
+  const segment = Math.min(1, Math.floor(u));
+  const q = u - segment;
+  const a = path[segment], b = path[segment + 1];
+  const x = a[0] + (b[0] - a[0]) * q;
+  const y = a[1] + (b[1] - a[1]) * q;
+  c.spec.x = x * CITY_TO_SCENE;
+  c.spec.y = (y + Math.sin(performance.now() / 110) * 2) * CITY_TO_SCENE;
+  c.spec.scale = .62 + (y - 515) / 285 * .40;
+  c.el.style.transformOrigin = "50% 89%";
+  c.el.style.transform = phase < 2 ? "scaleX(1)" : "scaleX(-1)";
+  Characters.place(c);
+  if (!Trumpet.playing) {
+    const walkingFrame = c.idle[Math.floor(performance.now() / 150) % c.idle.length];
+    if (c.shown !== walkingFrame) { c.el.src = walkingFrame; c.shown = walkingFrame; }
+  }
+};

@@ -108,10 +108,10 @@ body {
 .tutorial-actions .tutorial-next .lettering-sprite { height:31px; }
 .tutorial-card .camera-preview { width:100%; max-width:400px; aspect-ratio:4/3; margin:0; border:2px solid #b99b65; border-radius:2px; box-shadow:4px 5px #58455e; filter:grayscale(1); }
 .tutorial-card .instrument-status { color:#eee4d0; text-align:center; }
-.step-trumpet .tutorial-card { width:min(94%,1160px); grid-template-columns:minmax(230px,.8fr) minmax(400px,1.3fr); }
-.step-trumpet .tutorial-artwork { display:flex; min-height:0; flex-direction:column; justify-content:center; gap:5px; }
-.step-trumpet .tutorial-character { width:min(100%,410px); height:clamp(220px,31vh,300px); }
-.step-trumpet .tutorial-artwork .camera-preview { width:min(100%,350px); max-width:350px; flex:none; }
+
+
+
+
 .tutorial-card .camera-preview { min-width:0; }
 .tutorial-card .camera-preview .hand-view { width:100%; height:100%; }
 .tutorial-card .instrument-status { color:#211f1a; text-align:center; font:400 13px/1.4 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
@@ -177,12 +177,12 @@ body {
  .piano-hand { gap:2px; padding:3px 1px; }
  .piano-hand b { font-size:6px; }
  .piano-hand kbd { width:clamp(15px,4vw,20px); height:19px; font-size:9px; }
- .step-trumpet .tutorial-card { width:96%; }
- .step-trumpet .tutorial-artwork { height:auto; flex:none; gap:2px; }
- .step-trumpet .tutorial-character { width:clamp(130px,40vw,175px); height:clamp(94px,16vh,125px); }
+
+
+
  .step-bass .tutorial-character { width:clamp(138px,42vw,180px); height:clamp(130px,20vh,165px); }
  .step-bass .tutorial-artwork { height:auto; }
- .step-trumpet .tutorial-artwork .camera-preview { width:min(100%,210px); }
+
  .tutorial-card .instrument-status { font-size:8px; }
  .tutorial-card .bass-pad { height:42px; }
  .tutorial-count { padding:2px 8px; font-size:10px; }
@@ -763,3 +763,191 @@ body.game-view.is-fullscreen #stage-shell:not(.is-intro) {
   --crop-y:max(0px, (var(--cover-w) / 1.5 - 100vh) / 2);
   --crop-x:max(0px, (var(--cover-w) - 100vw) / 2);
 }
+/* Always reachable, including lessons and ending. */
+.session-bar { position:fixed; top:8px; right:8px; z-index:10000; display:flex; flex-wrap:wrap; gap:6px; max-width:95vw; padding:8px; border-radius:12px; background:#142138ee; color:#fff; font:13px sans-serif; }
+.session-bar button,.session-bar select { padding:7px 10px; border:1px solid #bca879; border-radius:7px; background:#fff3d9; color:#17243a; cursor:pointer; }
+.session-bar button:disabled { opacity:.4; cursor:default; }
+.stage-bass .bass-pad { height:64px; }
+.stage-bass { padding:5px 10px; }
+
+.reactive-sky { position:absolute; height:100px; top:-100px; left:0; right:0; overflow:hidden; background:radial-gradient(ellipse at 60% 100%,#635187,#101d38 75%); }
+.daytime .reactive-sky { background:linear-gradient(#69c8f1,#f6dfaa); }
+.daytime #stage-frame { filter:none; }
+.meteor { position:absolute; height:3px; border-radius:100%; background:linear-gradient(90deg,transparent,#fff8c7); box-shadow:0 0 10px #ffe9a5; animation:shoot 1.2s ease-out forwards; }
+@keyframes shoot { to { transform:translate(170px,65px); opacity:0; } }
+.feedback-road { position:absolute; left:0; right:0; bottom:0; height:65px; overflow:hidden; pointer-events:none; }
+.note-car { position:absolute; left:-150px; bottom:4px; width:120px; color:#17243a; animation:drive 4s linear forwards; }
+.note-car span { display:block; font:bold 11px sans-serif; color:white; text-shadow:0 1px 3px black; }
+.note-car b { display:block; background:#ebaf61; border-radius:8px 8px 2px 2px; text-align:center; }
+.note-car i { display:block; line-height:8px; text-align:center; }
+.high-car { width:75px; bottom:9px; }
+.high-car b { background:#69e1de; border-radius:22px 30px 3px 3px; }
+@keyframes drive { to { left:110%; } }
+
+
+
+
+
+.view-mode-toggle { top:auto; bottom:8px; }
+/* Readable record selection, with deliberate navigation outside the covers. */
+.intro-screen.is-albums { padding:clamp(24px,5vw,65px); gap:22px; overflow:auto; justify-content:center; font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
+.record-heading { width:100%; max-width:1040px; text-align:left; }
+.record-heading span { color:#e4bf77; font:700 clamp(16px,2vw,25px) Georgia,serif; letter-spacing:.16em; }
+.record-heading h1 { margin:8px 0 0; font-size:clamp(24px,3.2vw,44px); color:#fff2d8; }
+.record-pair { display:grid; grid-template-columns:1fr 1fr; gap:28px; width:min(100%,1040px); }
+.record-card { padding:0; border:1px solid #e3ca94; border-radius:12px; overflow:hidden; background:#fff0d2; color:#242133; text-align:left; cursor:pointer; box-shadow:0 12px 30px #0005; transition:transform .18s; font:inherit; }
+.record-card:hover,.record-card:focus-visible { transform:translateY(-5px); outline:3px solid #f6ce7e; outline-offset:4px; }
+.record-picture { height:clamp(130px,22vh,270px); background-size:cover; background-position:center 38%; display:flex; flex-direction:column; justify-content:space-between; padding:20px; box-shadow:inset 0 -80px 70px #0008; }
+.record-picture span { align-self:flex-start; background:#1e2435; color:#fff1ce; padding:6px 10px; font-size:12px; letter-spacing:.12em; }
+.record-picture b { color:#fff1ce; font:italic 900 clamp(38px,5vw,70px) Georgia,serif; text-shadow:2px 3px #352233; }
+.record-copy { padding:22px; }
+.record-copy h2 { margin:0; font-size:clamp(18px,1.8vw,25px); }
+.record-copy em { display:block; font:700 13px sans-serif; color:#73604c; margin-top:8px; }
+.record-copy p { font-size:clamp(14px,1.4vw,18px); line-height:1.8; margin:14px 0; }
+.record-copy strong { color:#923e30; font-size:17px; }
+.record-footer { display:flex; justify-content:space-between; align-items:center; gap:20px; width:min(100%,1040px); margin-top:12px; color:#dfd1b9; font-size:14px; }
+.record-footer .replay-tutorial { position:static; min-height:48px; padding:12px 20px; border:1px solid #aa9673; border-radius:8px; background:#25273a; color:#fff0d2; font:600 16px sans-serif; cursor:pointer; }
+.step-bass .tutorial-character { width:100%; height:clamp(310px,52vh,570px); object-fit:contain; transform:scale(1.35); }
+.step-bass .tutorial-artwork { overflow:visible; }
+body.game-view #stage-shell > .stage-bass { height:10%; left:12%; right:12%; padding:0 2% .5%; }
+body.game-view.is-fullscreen #stage-shell:not(.is-intro) > .stage-bass { height:10vh; left:calc(var(--crop-x) + 10%); right:calc(var(--crop-x) + 10%); }
+body.game-view #stage-shell > .stage-bass .bass-string::after { height:2px; }
+@media(max-width:650px) {
+ .record-pair { gap:12px; } .record-copy { padding:12px; } .record-copy p { font-size:13px; } .record-footer span { display:none; }
+ .step-bass .tutorial-character { height:34vh; transform:scale(1.2); }
+}
+/* One compact instruction set, no duplicated English or counters. */
+
+
+
+
+
+.set-duration { display:block; margin:4px 0 18px; color:#6c5847; font:500 14px/1.5 'Apple SD Gothic Neo',sans-serif; }
+body:has(#stage-shell.is-intro) .session-bar > label,
+body:has(#stage-shell.is-intro) .session-bar > button:not([data-action="reset"]) { display:none; }
+
+
+
+
+
+
+
+
+@media(max-width:520px) {
+
+
+
+
+}
+
+/* Same lesson card, type, counter and buttons as piano and bass. */
+.step-trumpet .tutorial-artwork { display:flex; flex-direction:column; }
+.step-trumpet .tutorial-character { height:clamp(160px,26vh,280px); }
+.step-trumpet .camera-preview { width:min(85%,240px); }
+.set-duration { font-size:16px; color:#403326; }
+.record-copy h2 em { font-size:16px; color:#803d2d; }
+
+/* Restore the original Korean type throughout the record screen. */
+.record-heading,.record-card,.record-copy h2,.record-copy p,.record-copy em,.record-copy strong,.set-duration,.record-footer,.record-footer .replay-tutorial,.session-bar,.session-bar select,.session-bar button { font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
+.record-heading .record-lettering { display:block; width:min(100%,640px); }
+.record-lettering .lettering-sprite { display:block; width:100%; height:auto; max-height:100px; object-fit:contain; object-position:left center; }
+.record-heading h1 { margin-top:10px; }
+.tutorial-korean span { white-space:normal; }
+body:has(.is-albums) .session-bar > label { display:block; }
+body:has(#stage-shell .intro-screen.is-albums) .session-bar > label { display:block !important; }
+
+.tutorial-count { font:500 clamp(14px,1.5vw,20px)/1.6 'Gowun Dodum',sans-serif; border:0; border-radius:0; letter-spacing:.1em; padding:8px; color:#f3dfb5; }
+body:has(#stage-shell.is-intro) .session-bar > button[data-action="camera"] { display:block; }
+
+#cue-end { top:50%; max-height:88%; width:min(560px,90%); overflow:auto; padding:24px; z-index:100; }
+.recording-result { width:100%; font-family:'Gowun Dodum',sans-serif; }
+.recording-result p { font-size:16px; line-height:1.6; }
+.recording-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.recording-result a,.recording-result button { display:inline-block; border:1px solid #dec7a4; border-radius:6px; background:#f3deb4; color:#211e30; padding:10px 14px; font:inherit; text-decoration:none; cursor:pointer; }
+.recording-qr { display:grid; justify-items:center; gap:12px; margin:16px 0; }
+.recording-qr svg { width:200px; max-width:100%; height:auto; background:white; padding:8px; }
+
+/* Record selection shares the same stage frame as the opening and lessons. */
+.intro-screen.is-albums {
+ position:absolute!important; inset:0!important; width:100%; height:100%;
+ box-sizing:border-box; padding:clamp(40px,5vh,60px) 7% 5%;
+ display:grid; grid-template-columns:minmax(0,1040px); grid-template-rows:auto minmax(0,1fr) auto;
+ justify-content:center; align-content:stretch; gap:14px; overflow:hidden;
+}
+.is-albums .record-heading { display:flex; align-items:center; gap:24px; }
+.is-albums .record-heading .record-lettering { width:300px; flex-shrink:0; }
+.is-albums .record-lettering .lettering-sprite { max-height:68px; }
+.is-albums .record-heading h1 { margin:0; font-size:clamp(23px,2.4vw,34px); }
+.is-albums .record-pair { min-height:0; height:100%; align-self:stretch; width:100%; gap:24px; }
+.is-albums .record-card { display:grid; grid-template-rows:minmax(80px,1fr) auto; min-height:0; }
+.is-albums .record-picture { height:auto; min-height:0; box-sizing:border-box; padding:14px 20px; }
+.is-albums .record-picture b { font-size:clamp(38px,4.6vw,64px); }
+.is-albums .record-copy { padding:16px 22px; }
+.is-albums .record-copy h2 { font-size:23px; }
+.is-albums .record-copy h2 em { margin-top:4px; font-size:15px; }
+.is-albums .record-copy p { margin:10px 0; font-size:16px; line-height:1.6; }
+.is-albums .set-duration { font-size:14px; margin:4px 0 10px; }
+.is-albums .record-footer { width:100%; margin:0; }
+.is-albums .record-footer .replay-tutorial { min-height:42px; padding:9px 16px; font-size:15px; }
+@media(max-height:680px) {
+ .intro-screen.is-albums { padding-top:36px; padding-bottom:24px; gap:10px; }
+ .is-albums .record-lettering .lettering-sprite { max-height:48px; }
+ .is-albums .record-copy { padding:10px 18px; }
+ .is-albums .record-copy h2 { font-size:20px; }
+ .is-albums .record-copy p { margin:6px 0; font-size:15px; line-height:1.5; }
+ .is-albums .set-duration { margin-bottom:6px; font-size:13px; }
+}
+@media(max-width:700px) {
+ .intro-screen.is-albums { padding-left:18px; padding-right:18px; }
+ .is-albums .record-heading { gap:12px; }
+ .is-albums .record-heading .record-lettering { width:42%; }
+ .is-albums .record-heading h1 { font-size:20px; }
+ .is-albums .record-pair { gap:12px; }
+ .is-albums .record-copy { padding:12px; }
+ .is-albums .record-copy h2 { font-size:18px; }
+ .is-albums .record-copy p { font-size:14px; }
+}
+
+/* Keep the exit action outside the recording area's overflow and stage crop. */
+#cue-end {
+ position:fixed; top:50%; left:50%; width:min(620px,calc(100vw - 32px));
+ max-height:calc(100dvh - 32px); padding:20px 24px;
+ display:grid; grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ justify-items:center; gap:8px; overflow:hidden;
+}
+#cue-end > strong { font-size:clamp(28px,4vw,40px); line-height:1.15; }
+#cue-end > .home-button { margin:4px 0 0; min-height:46px; width:100%; }
+#cue-end > small { line-height:1; }
+#cue-end .recording-result {
+ min-height:0; overflow:auto; display:grid; grid-template-columns:1fr 1fr;
+ align-items:center; column-gap:18px;
+}
+#cue-end .recording-result > p { grid-column:1/-1; font-size:15px; line-height:1.5; margin:4px 0 12px; }
+#cue-end .recording-actions { grid-column:1; grid-row:2; flex-direction:column; align-items:stretch; gap:10px; }
+#cue-end .recording-actions > * { font-size:15px; padding:12px 10px; }
+#cue-end .recording-qr { grid-column:2; grid-row:2; gap:8px; margin:0; }
+#cue-end .recording-qr:empty { display:none; }
+#cue-end .recording-result:not(:has(.recording-qr svg)) .recording-actions { grid-column:1/-1; }
+#cue-end .recording-qr svg { width:min(200px,28dvh); padding:4px; }
+#cue-end .recording-qr a { font-size:13px; padding:8px; }
+@media(max-width:520px),(max-height:540px) {
+ #cue-end { padding:14px 16px; gap:6px; }
+ #cue-end .recording-result { column-gap:10px; }
+ #cue-end .recording-result > p { font-size:14px; margin-bottom:8px; }
+ #cue-end .recording-actions > * { font-size:14px; }
+}
+body:has(#stage-shell.is-intro) .session-bar > button[data-action="video"] { display:block; }
+.recording-actions small { font-size:12px; line-height:1.4; color:#d9c8ad; }
+.intro-video-option { display:flex; align-items:center; gap:6px; font:14px/1.4 'Gowun Dodum',sans-serif; }
+.intro-video-option input { width:17px; height:17px; accent-color:#dfbd7d; }
+.intro-video-hint { font:12px/1.4 'Gowun Dodum',sans-serif; color:#d4c3a6; text-align:center; }
+.is-title .intro-ensemble { max-height:26%; }
+.is-title .intro-content { height:88%; gap:clamp(6px,1vh,12px); }
+
+/* Exhibition exit: a single centred QR, with retry controls only on failure. */
+#cue-end .recording-result { display:flex; flex-direction:column; gap:8px; }
+#cue-end .recording-result > p { margin:4px 0; }
+#cue-end .recording-qr { margin:0; }
+#cue-end .recording-qr svg { width:min(220px,32dvh); }
+#cue-end .recording-actions { order:3; width:100%; }
