@@ -213,7 +213,7 @@ function buildIntro() {
     + '<div class="intro-spotlights" aria-hidden="true"><i></i><i></i></div>'
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
     + '<p class="intro-tagline">모든 시행착오는 스윙이 된다.</p>'
-    + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/characters/piano/01.png" alt=""><img src="assets/characters/bass/01.png" alt=""><img src="assets/characters/trumpet/01.png" alt=""></div>'
+    + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/album-characters/piano-boy.png" alt=""><img src="assets/album-characters/bass-boy.png" alt=""><img src="assets/album-characters/trumpet-girl.png" alt=""></div>'
     + '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>'
     + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
@@ -234,7 +234,7 @@ function showTutorialStep(id) {
   const englishPrompt = prompts[id][1] === 'playEither' ? introLettering('playEither') : prompts[id][1];
   const englishClass = prompts[id][1] === 'playEither' ? 'tutorial-english tutorial-english-lettering' : 'tutorial-english';
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">${introLettering(lessons[id])}</span>`
-    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/characters/${id}/01.png" alt=""></div>`
+    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/album-characters/${id === 'piano' ? 'piano-boy' : id === 'bass' ? 'bass-boy' : 'trumpet-girl'}.png" alt=""></div>`
     + `<div class="tutorial-copy"><span class="tutorial-name">${introLettering(names[id])}</span><span class="tutorial-instruction">${introLettering(prompts[id][0])}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
     + `<span class="${englishClass}">${englishPrompt}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`

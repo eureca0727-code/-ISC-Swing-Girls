@@ -7,7 +7,7 @@
 
 const CHARACTER_SPECS = {
   // still: 평소엔 가만히 서 있고, 연주가 들어올 때만 강세 동작으로 움직임
-  piano:   { idle: 12, accent: 16, x: 140,  y: 728, size: 280, still: true },
+  piano:   { idle: 1, accent: 96, folder: 'piano-human', extension: 'webp', digits: 3, frameMs: 1000 / 24, completeMotion: true, x: 140,  y: 728, size: 280, still: true },
   bass:    { idle: 12, accent: 16, x: 1300, y: 900, size: 265, still: true },          // 아래쪽 인도 (가로등·화단 모퉁이)
   trumpet: { idle: 6,  accent: 13, x: 830,  y: 728, size: 225, onlyWhilePlaying: true }, // 도로 위쪽: 극장 앞 인도, 횡단보도 왼쪽 (멀어서 조금 작게)
 };
@@ -37,21 +37,23 @@ const Characters = {
     try { saved = JSON.parse(localStorage.getItem(CHARACTER_POS_KEY) || '{}'); } catch (e) { saved = {}; }
     for (const [name, base] of Object.entries(CHARACTER_SPECS)) {
       const spec = { ...base, ...(saved[name] || {}) };
+      const images = [];
       const load = (folder, count) => Array.from({ length: count }, (_, i) => {
         const img = new Image(); // 미리 불러둬야 프레임을 바꿀 때 깜빡이지 않음
-        img.src = `assets/characters/${folder}/${String(i + 1).padStart(2, '0')}.png`;
+        img.src = `assets/characters/${folder}/${String(i + 1).padStart(spec.digits || 2, '0')}.${spec.extension || 'png'}`;
+        images.push(img);
         return img.src;
       });
       const el = document.createElement('img');
       el.className = `character character-${name}`;
       el.alt = '';
       el.draggable = false;
-      const idle = load(name, spec.idle);
-      const accent = load(`${name}_accent`, spec.accent);
+      const idle = load(spec.folder || name, spec.idle);
+      const accent = load(spec.folder || `${name}_accent`, spec.accent);
       el.src = idle[0];
       parent.append(el);
       spec.scale = 1; // 크기 배율 (피아노가 먼 건물에 가면 작아짐)
-      const c = { spec, el, idle, accent, accentAt: -1e9, shown: idle[0], home: { x: spec.x, y: spec.y }, building: -1, hop: null };
+      const c = { spec, el, idle, accent, images, accentAt: -1e9, shown: idle[0], home: { x: spec.x, y: spec.y }, building: -1, hop: null };
       this.list[name] = c;
       this.place(c);
       el.addEventListener('pointerdown', (e) => this.startDrag(name, e));
@@ -156,7 +158,7 @@ const Characters = {
     if (!c) return;
     const now = performance.now();
     const age = now - c.accentAt;
-    if (age < c.accent.length * CHARACTER_ACCENT_MS * 0.4) return;
+    if (age < c.accent.length * (c.spec.frameMs || CHARACTER_ACCENT_MS) * (c.spec.completeMotion ? 1 : 0.4)) return;
     c.accentAt = now;
   },
 
@@ -263,7 +265,7 @@ const Characters = {
     const running = typeof Tone !== 'undefined' && Tone.Transport.state === 'started' && !Band.ended;
     const beat = running ? Tone.Transport.ticks / Tone.Transport.PPQ : 0;
     for (const [name, c] of Object.entries(this.list)) {
-      const accentFrame = Math.floor((now - c.accentAt) / CHARACTER_ACCENT_MS);
+      const accentFrame = Math.floor((now - c.accentAt) / (c.spec.frameMs || CHARACTER_ACCENT_MS));
       let src;
       if (accentFrame < c.accent.length) src = c.accent[accentFrame];
       else {

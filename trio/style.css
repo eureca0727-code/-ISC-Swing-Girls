@@ -951,3 +951,8 @@ body:has(#stage-shell.is-intro) .session-bar > button[data-action="video"] { dis
 #cue-end .recording-qr { margin:0; }
 #cue-end .recording-qr svg { width:min(220px,32dvh); }
 #cue-end .recording-actions { order:3; width:100%; }
+
+/* Human lesson portraits retain the same card layout without the instrument sprite enlargement. */
+.step-bass .tutorial-character { transform:none; height:clamp(270px,43vh,470px); }
+.step-bass .tutorial-artwork { overflow:hidden; }
+@media(max-width:650px) { .step-bass .tutorial-character { height:34vh; transform:none; } }
