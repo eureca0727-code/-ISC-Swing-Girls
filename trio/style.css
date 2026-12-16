@@ -976,3 +976,6 @@ body:has(#stage-shell.is-intro) .session-bar > button[data-action="video"] { dis
 .step-bass .tutorial-character { transform:none; height:clamp(270px,43vh,470px); }
 .step-bass .tutorial-artwork { overflow:hidden; }
 @media(max-width:650px) { .step-bass .tutorial-character { height:34vh; transform:none; } }
+
+/* The wide seated pianist needs more width than the two standing portraits. */
+.player-option[data-pick="3"]:not([data-mode]) .player-faces img:first-child { flex-grow:1.65; max-width:none; }
