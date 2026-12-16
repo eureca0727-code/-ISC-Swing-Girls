@@ -214,7 +214,7 @@ function buildIntro() {
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
     + '<p class="intro-tagline">모든 시행착오는 스윙이 된다.</p>'
     + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/characters/piano/01.png" alt=""><img src="assets/characters/bass/01.png" alt=""><img src="assets/characters/trumpet/01.png" alt=""></div>'
-    + '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>'
+    + (VIDEO_RECORDING ? '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>' : '')
     + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
   document.getElementById('stage-shell').append(introEl);
@@ -719,10 +719,12 @@ function updateInstrumentUi() {
   updateBassWheelUi();
 }
 
+const VIDEO_RECORDING = new URLSearchParams(location.search).has('video');
 async function startShow() {
   if (scene !== 'opening') return;
   scene = 'loading';
-  VideoCapture.mode='video';
+  // 영상 녹화는 게임 화면을 무겁게 해서(느린 PC에서 손 인식이 끊김) 기본은 끔. 주소 끝에 ?video 를 붙이면 켬
+  VideoCapture.mode = VIDEO_RECORDING ? 'video' : 'off';
   if(VideoCapture.mode==='video'&&!VideoCapture.ready())await VideoCapture.prepare();
   statusMsg = '악기 소리 불러오는 중…';
   startStatus.textContent = statusMsg;
