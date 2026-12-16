@@ -220,6 +220,54 @@ function buildIntro() {
   document.getElementById('stage-shell').append(introEl);
 }
 
+// 시작 직후: 몇 명이서 왔는지(1~3명) → 1·2명이면 맡을 악기 고르기. 사람이 없는 악기는 밴드가 대신 연주
+const PLAYER_MODES = {
+  1: [['piano'], ['trumpet'], ['bass']],
+  2: [['piano', 'trumpet'], ['piano', 'bass'], ['trumpet', 'bass']],
+};
+const INSTRUMENT_INFO = { piano: ['피아노', '키보드'], trumpet: ['트럼펫', '웹캠 · 두 주먹'], bass: ['베이스', '트랙패드 · 마우스'] };
+function humanOrder() { return ['piano', 'trumpet', 'bass'].filter(humanInstrument); }
+function setSessionMode(mode) {
+  sessionMode = mode;
+  sessionBar.querySelector('select').value = mode;
+  syncHumanBass();
+}
+function characterFaces(ids) {
+  return `<span class="player-faces">${ids.map((id) => `<img src="assets/characters/${id}/01.png" alt="">`).join('')}</span>`;
+}
+function showPlayerPicker() {
+  introStage = 'players';
+  if (Trumpet.playing) Trumpet.stop();
+  introEl.className = 'intro-screen is-players';
+  const notes = ['', '혼자 · 악기 1개', '둘이서 · 악기 2개', '셋이서 · 트리오'];
+  const lineups = ['', ['piano'], ['piano', 'trumpet'], ['piano', 'trumpet', 'bass']];
+  introEl.innerHTML = `<div class="players-card"><span class="players-kicker">WHO'S PLAYING?</span><h1>몇 명이서 연주하나요?</h1>`
+    + '<p>사람이 없는 악기는 밴드가 대신 연주해 줘요.</p><div class="players-options">'
+    + [1, 2, 3].map((n) => `<button class="player-option" type="button" data-pick="${n}"><kbd>${n}</kbd>${characterFaces(lineups[n])}<b>${n}명</b><small>${notes[n]}</small></button>`).join('')
+    + '</div></div>';
+  introEl.querySelectorAll('[data-pick]').forEach((button) => button.addEventListener('click', () => {
+    const n = Number(button.dataset.pick);
+    if (n === 3) return startTutorialFor('trio');
+    showInstrumentPicker(n);
+  }));
+}
+function showInstrumentPicker(n) {
+  introStage = 'players-pick';
+  introEl.className = 'intro-screen is-players';
+  const modes = PLAYER_MODES[n];
+  introEl.innerHTML = `<div class="players-card"><span class="players-kicker">${n === 1 ? 'SOLO' : 'DUO'}</span><h1>${n === 1 ? '어떤 악기를 맡을까요?' : '어떤 두 악기를 맡을까요?'}</h1>`
+    + `<p>${n === 1 ? '나머지 두 악기는' : '남은 한 악기는'} 밴드가 대신 연주해 줘요.</p><div class="players-options">`
+    + modes.map((ids, i) => `<button class="player-option" type="button" data-pick="${i + 1}" data-mode="${ids.join('+')}"><kbd>${i + 1}</kbd>${characterFaces(ids)}<b>${ids.map((id) => INSTRUMENT_INFO[id][0]).join(' + ')}</b><small>${ids.map((id) => INSTRUMENT_INFO[id][1]).join(' / ')}</small></button>`).join('')
+    + '</div><button class="players-back" type="button">← 인원 다시 고르기</button></div>';
+  introEl.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => startTutorialFor(button.dataset.mode)));
+  introEl.querySelector('.players-back').addEventListener('click', showPlayerPicker);
+}
+function startTutorialFor(mode) {
+  setSessionMode(mode);
+  tutorialHits.piano = tutorialHits.trumpet = tutorialHits.bass = 0;
+  showTutorialStep(humanOrder()[0]);
+}
+
 function showTutorialStep(id) {
   introStage = id;
   if (id !== 'trumpet' && Trumpet.playing) Trumpet.stop();
@@ -277,8 +325,9 @@ function showTutorialStep(id) {
 
 function advanceTutorial(id) {
   if (introStage !== id) return;
-  if (id === 'piano') return showTutorialStep('trumpet');
-  if (id === 'trumpet') return showTutorialStep('bass');
+  const order = humanOrder();
+  const nextId = order[order.indexOf(id) + 1];
+  if (nextId) return showTutorialStep(nextId);
   introStage = 'albums';
   if (Trumpet.playing) Trumpet.stop();
   introEl.className = 'intro-screen is-albums';
@@ -287,15 +336,16 @@ function advanceTutorial(id) {
   introEl.innerHTML = `<header class="record-heading"><span class="record-lettering">${introLettering('choose')}</span><h1>어떤 재즈로 연주할까요?</h1></header><div class="record-pair">
     <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.png')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><small class="set-duration">1분 30초 후 종료 · 중간에 공연 끝내기도 가능</small><strong>스윙 연주 시작 →</strong></div></button>
     <button class="record-card day-record" data-song="bebop"><div class="record-picture" style="background-image:url('assets/city/bebop-clear-sky.png')"><span>DAY SESSION · 02</span><b>BEBOP</b></div><div class="record-copy"><h2>비밥 · 한낮의 질주 <em>약 1분 51초 · 168 BPM</em></h2><p>빠른 리듬과 예상 밖의 쉼표가 만드는 활기.<br>밴드가 멈추면 내 연주로 대답해 보세요.</p><small class="set-duration">약 1분 51초 · 언제든 공연 끝내기 가능</small><strong>비밥 연주 시작 →</strong></div></button>
-    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><span>연주 소리만 녹음해요 · 끝나면 다운로드할 수 있어요</span></footer>`;
+    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button><span>연주 소리만 녹음해요 · 끝나면 다운로드할 수 있어요</span></footer>`;
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
     finishIntro();
   }));
   introEl.querySelector('.replay-tutorial').addEventListener('click', () => {
     tutorialHits.piano = tutorialHits.trumpet = tutorialHits.bass = 0;
-    showTutorialStep('piano');
+    showTutorialStep(humanOrder()[0]);
   });
+  introEl.querySelector('.replay-players').addEventListener('click', showPlayerPicker);
 }
 
 // 손글씨 글자: 미리 잘라서 배경을 투명하게 구운 PNG (assets/lettering/cut, scratch: bakeletter.py)
@@ -678,7 +728,7 @@ async function startShow() {
   const samples=showSamples;
   // 샘플을 다 받을 때까지 기다리지 않고 튜토리얼을 바로 보여 줌 (받는 동안은 소리만 늦게 나옴)
   scene = 'tutorial';
-  showTutorialStep('piano');
+  showPlayerPicker();
   startTrumpetInput();
   syncBassRect();
   const [pianoSource, trumpetSource] = await samples;
@@ -805,6 +855,13 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  // 인원/악기 고르기 화면: 숫자 1·2·3
+  if (scene === 'tutorial' && (introStage === 'players' || introStage === 'players-pick')) {
+    const pick = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 }[event.code];
+    if (pick) { event.preventDefault(); introEl.querySelector(`[data-pick="${pick}"]`)?.click(); }
+    else if (event.code === 'Backspace' && introStage === 'players-pick') { event.preventDefault(); showPlayerPicker(); }
+    return;
+  }
   if (scene === 'tutorial' && (event.code === 'Enter' || event.code === 'Space')) {
     event.preventDefault();
     if (introStage === 'title') startShow();
