@@ -207,7 +207,7 @@ function buildIntro() {
   introEl.innerHTML = '<div class="intro-tv"><span class="tv-flicker"></span></div>'
     + '<div class="intro-spotlights" aria-hidden="true"><i></i><i></i></div>'
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
-    + '<p class="intro-tagline">나락도 락이다, 시행착오도 스윙이다.</p>'
+    + '<p class="intro-tagline">모든 시행착오는 스윙이 된다.</p>'
     + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/characters/piano/01.png" alt=""><img src="assets/characters/bass/01.png" alt=""><img src="assets/characters/trumpet/01.png" alt=""></div>'
     + '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>'
     + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
