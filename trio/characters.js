@@ -40,9 +40,11 @@ const Characters = {
       const images = [];
       const load = (folder, count) => Array.from({ length: count }, (_, i) => {
         const img = new Image(); // 미리 불러둬야 프레임을 바꿀 때 깜빡이지 않음
-        img.src = `assets/characters/${folder}/${String(i + 1).padStart(spec.digits || 2, '0')}.${spec.extension || 'png'}`;
+        img.decoding = 'async';
+        img.fetchPriority = 'low';
+        img.dataset.source = new URL(`assets/characters/${folder}/${String(i + 1).padStart(spec.digits || 2, '0')}.${spec.extension || 'png'}?v=light-2`, location.href).href;
         images.push(img);
-        return img.src;
+        return img.dataset.source;
       });
       const el = document.createElement('img');
       el.className = `character character-${name}`;
@@ -53,8 +55,12 @@ const Characters = {
       el.src = idle[0];
       parent.append(el);
       spec.scale = 1; // 크기 배율 (피아노가 먼 건물에 가면 작아짐)
-      const c = { spec, el, idle, accent, images, accentAt: -1e9, shown: idle[0], home: { x: spec.x, y: spec.y }, building: -1, hop: null };
+      const c = { spec, el, idle, accent, images, ready: new Set(), accentAt: -1e9, shown: idle[0], home: { x: spec.x, y: spec.y }, building: -1, hop: null };
       this.list[name] = c;
+      // Only the resting pose is fetched before START; full motion never blocks the intro.
+      images[0].fetchPriority = 'auto';
+      images[0].onload = () => c.ready.add(idle[0]);
+      images[0].src = idle[0];
       this.place(c);
       el.addEventListener('pointerdown', (e) => this.startDrag(name, e));
     }
@@ -62,6 +68,32 @@ const Characters = {
     this.tip.className = 'character-tip';
     this.tip.hidden = true;
     parent.append(this.tip);
+  },
+
+  preloadMotion() {
+    if (this.warming) return this.warming;
+    const queue = [];
+    const characters = Object.values(this.list);
+    // Interleave instruments so none has to wait for another instrument's entire sequence.
+    for (let frame = 0; frame < 96; frame++) {
+      for (const c of characters) {
+        const url = c.accent[frame];
+        const img = c.images.find(image => image.dataset.source === url);
+        if (img && !c.ready.has(url)) queue.push({ c, img, url });
+      }
+    }
+    const worker = async () => {
+      while (queue.length) {
+        const { c, img, url } = queue.shift();
+        try {
+          img.src = url;
+          await img.decode();
+          c.ready.add(url);
+        } catch { /* Keep the previous decoded pose if a frame cannot load. */ }
+      }
+    };
+    this.warming = Promise.all([worker(), worker()]);
+    return this.warming;
   },
 
   // 발끝 위치(spec.x, spec.y)에 맞춰 그림을 놓음
@@ -276,7 +308,7 @@ const Characters = {
         const moving = running && !c.spec.still && (!c.spec.onlyWhilePlaying || Trumpet.playing);
         src = moving ? c.idle[Math.floor(beat * CHARACTER_IDLE_PER_BEAT) % c.idle.length] : c.idle[0];
       }
-      if (src !== c.shown) {
+      if (src !== c.shown && c.ready.has(src)) {
         c.el.src = src;
         c.shown = src;
       }

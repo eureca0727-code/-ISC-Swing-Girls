@@ -21,8 +21,20 @@ const CityStage = {
 
   preload() {
     this.artwork = loadImage(this.assetPath);
-    this.bebopArtwork = loadImage("assets/city/bebop-clear-sky.png");
     this.litPanes = loadImage('assets/city/city-stage-lit.png?v=261209');
+  },
+
+  prepareDayArtwork() {
+    if (this.dayLoading) return this.dayLoading;
+    this.dayLoading = new Promise(resolve => {
+      loadImage('assets/city/bebop-clear-sky.png', image => {
+        this.bebopArtwork = image;
+        BassSky.maskSong = null;
+        this.requestFrame();
+        resolve(image);
+      }, () => resolve(null));
+    });
+    return this.dayLoading;
   },
 
   lightWindows(code, voiceCount, onset) {
@@ -70,7 +82,7 @@ const CityStage = {
     ctx.drawImage(unlit, 0, 0);
     // The night window atlas belongs only to the original illustration.
     if (!daytime && this.strikes.size) this.drawWindows(ctx, this.litPanes.canvas);
-    if (daytime) {
+    if (daytime && this.bebopArtwork?.width) {
       const now = Tone.immediate();
       this.drawDaySigns(ctx, now);
       for (const strike of this.strikes) {

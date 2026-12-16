@@ -93,8 +93,8 @@ function handleTrumpetHand(hand) {
 }
 
 async function startTrumpetInput() {
-  // 첫 화면(opening)부터 카메라를 켜 둠 → START 후 바로 손 인식 (트럼펫 소리는 악기가 준비된 뒤에만 남)
-  if (trumpetInputAllowed || trumpetStartPending || !['opening', 'loading', 'tutorial', 'play'].includes(scene)) return;
+  // Prepare camera input after START, keeping first-screen loading free of model initialization.
+  if (trumpetInputAllowed || trumpetStartPending || !['loading', 'tutorial', 'play'].includes(scene)) return;
   trumpetStartPending = true;
   let retryCamera = false;
   try {
@@ -152,8 +152,6 @@ function setup() {
   buildControls();
   buildInstrumentPanels();
   noLoop(); // The stage requests frames during window light transitions.
-  if (!demoMode) Hand.preloadModel(); // 손 인식 모델은 페이지를 열자마자 미리 받아 둠
-  startTrumpetInput(); // 카메라도 첫 화면에서 미리 켬 (START 누를 때 기다리지 않게)
   window.addEventListener('resize', syncBassRect);
   window.addEventListener('scroll', syncBassRect, { passive: true });
   setInterval(updateInstrumentUi, 100);
@@ -213,7 +211,7 @@ function buildIntro() {
     + '<div class="intro-spotlights" aria-hidden="true"><i></i><i></i></div>'
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
     + '<p class="intro-tagline">모든 시행착오는 스윙이 된다.</p>'
-    + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/album-characters/piano-boy.png" alt=""><img src="assets/album-characters/bass-boy.png" alt=""><img src="assets/album-characters/trumpet-girl.png" alt=""></div>'
+    + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/album-characters/piano-boy.webp" alt=""><img src="assets/album-characters/bass-boy.webp" alt=""><img src="assets/album-characters/trumpet-girl.webp" alt=""></div>'
     + (VIDEO_RECORDING ? '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>' : '')
     + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
@@ -233,7 +231,7 @@ function setSessionMode(mode) {
   syncHumanBass();
 }
 function characterFaces(ids) {
-  return `<span class="player-faces">${ids.map((id) => `<img src="assets/album-characters/${id === 'piano' ? 'piano-boy' : id === 'bass' ? 'bass-boy' : 'trumpet-girl'}.png" alt="">`).join('')}</span>`;
+  return `<span class="player-faces">${ids.map((id) => `<img src="assets/album-characters/${id === 'piano' ? 'piano-boy' : id === 'bass' ? 'bass-boy' : 'trumpet-girl'}.webp" alt="">`).join('')}</span>`;
 }
 function showPlayerPicker() {
   introStage = 'players';
@@ -282,7 +280,7 @@ function showTutorialStep(id) {
   const englishPrompt = prompts[id][1] === 'playEither' ? introLettering('playEither') : prompts[id][1];
   const englishClass = prompts[id][1] === 'playEither' ? 'tutorial-english tutorial-english-lettering' : 'tutorial-english';
   introEl.innerHTML = `<div class="tutorial-card"><span class="tutorial-kicker">${introLettering(lessons[id])}</span>`
-    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/album-characters/${id === 'piano' ? 'piano-boy' : id === 'bass' ? 'bass-boy' : 'trumpet-girl'}.png" alt=""></div>`
+    + `<div class="tutorial-artwork"><img class="tutorial-character" src="assets/album-characters/${id === 'piano' ? 'piano-boy' : id === 'bass' ? 'bass-boy' : 'trumpet-girl'}.webp" alt=""></div>`
     + `<div class="tutorial-copy"><span class="tutorial-name">${introLettering(names[id])}</span><span class="tutorial-instruction">${introLettering(prompts[id][0])}</span>`
     + `${id === 'piano' ? '<div class="piano-map"><div class="piano-hand"><b>LEFT HAND · CHORDS</b><span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd></span><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd></span><span><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd></span></div><div class="piano-hand"><b>RIGHT HAND · MELODY</b><span><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></span><span><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span><span><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></span></div></div>' : id === 'trumpet' ? '<span class="tutorial-gesture">✊　↔　✊</span>' : '<span class="tutorial-gesture">〰　〰　〰　〰</span>'}`
     + `<span class="${englishClass}">${englishPrompt}</span><span class="tutorial-korean"><span>${prompts[id][2]}</span><span>${prompts[id][3]}</span></span>`
@@ -334,7 +332,7 @@ function advanceTutorial(id) {
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.querySelector('.bass-side').before(bassPadEl);
   introEl.innerHTML = `<header class="record-heading"><span class="record-lettering">${introLettering('choose')}</span><h1>어떤 재즈로 연주할까요?</h1></header><div class="record-pair">
-    <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.png')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><small class="set-duration">1분 30초 후 종료 · 중간에 공연 끝내기도 가능</small><strong>스윙 연주 시작 →</strong></div></button>
+    <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.webp')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><small class="set-duration">1분 30초 후 종료 · 중간에 공연 끝내기도 가능</small><strong>스윙 연주 시작 →</strong></div></button>
     <button class="record-card day-record" data-song="bebop"><div class="record-picture" style="background-image:url('assets/city/bebop-clear-sky.png')"><span>DAY SESSION · 02</span><b>BEBOP</b></div><div class="record-copy"><h2>비밥 · 한낮의 질주 <em>약 1분 51초 · 168 BPM</em></h2><p>빠른 리듬과 예상 밖의 쉼표가 만드는 활기.<br>밴드가 멈추면 내 연주로 대답해 보세요.</p><small class="set-duration">약 1분 51초 · 언제든 공연 끝내기 가능</small><strong>비밥 연주 시작 →</strong></div></button>
     </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button><span>연주 소리만 녹음해요 · 끝나면 다운로드할 수 있어요</span></footer>`;
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
@@ -761,6 +759,8 @@ async function startShow() {
   // 샘플을 다 받을 때까지 기다리지 않고 튜토리얼을 바로 보여 줌 (받는 동안은 소리만 늦게 나옴)
   scene = 'tutorial';
   showPlayerPicker();
+  CityStage.prepareDayArtwork();
+  Characters.preloadMotion();
   startTrumpetInput();
   syncBassRect();
   const [pianoSource, trumpetSource] = await samples;

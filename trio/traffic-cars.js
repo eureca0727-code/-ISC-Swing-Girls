@@ -11,7 +11,7 @@ const TrafficCars = {
   },
 
   preload() {
-    this.atlas = loadImage('assets/traffic/new-york-motorcars.png');
+    this.atlas = loadImage('assets/traffic/new-york-motorcars.webp');
   },
 
   draw(ctx, model, pose) {
