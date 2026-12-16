@@ -8,8 +8,8 @@
 const CHARACTER_SPECS = {
   // still: 평소엔 가만히 서 있고, 연주가 들어올 때만 강세 동작으로 움직임
   piano:   { idle: 1, accent: 96, folder: 'piano-human', extension: 'webp', digits: 3, frameMs: 1000 / 24, completeMotion: true, x: 140,  y: 728, size: 280, still: true },
-  bass:    { idle: 12, accent: 16, x: 1300, y: 900, size: 265, still: true },          // 아래쪽 인도 (가로등·화단 모퉁이)
-  trumpet: { idle: 6,  accent: 13, x: 830,  y: 728, size: 225, onlyWhilePlaying: true }, // 도로 위쪽: 극장 앞 인도, 횡단보도 왼쪽 (멀어서 조금 작게)
+  bass:    { idle: 1, accent: 96, folder: 'bass-human', extension: 'webp', digits: 3, frameMs: 1000 / 24, completeMotion: true, feet: .96, x: 1300, y: 900, size: 265, still: true },          // 아래쪽 인도 (가로등·화단 모퉁이)
+  trumpet: { idle: 1, accent: 96, folder: 'trumpet-human', extension: 'webp', digits: 3, frameMs: 1000 / 24, completeMotion: true, loopWhilePlaying: true, feet: .92, x: 830,  y: 728, size: 225, onlyWhilePlaying: true }, // 도로 위쪽: 극장 앞 인도, 횡단보도 왼쪽 (멀어서 조금 작게)
 };
 const CHARACTER_FEET = 0.89;      // 그림 안에서 발끝이 있는 높이 (위에서부터 비율)
 const CHARACTER_IDLE_PER_BEAT = 4; // 평소 동작: 한 박에 4장
@@ -69,7 +69,7 @@ const Characters = {
     const { x, y } = c.spec;
     const size = c.spec.size * c.spec.scale;
     c.el.style.left = `${((x - size / 2) / CityStage.width) * 100}%`;
-    c.el.style.top = `${((y - size * CHARACTER_FEET) / CityStage.height) * 100}%`;
+    c.el.style.top = `${((y - size * (c.spec.feet || CHARACTER_FEET)) / CityStage.height) * 100}%`;
     c.el.style.width = `${(size / CityStage.width) * 100}%`;
     // A musician between the two lanes appears in front of inbound traffic and behind outbound traffic.
     const roadX = x / CITY_TO_SCENE, feetY = y / CITY_TO_SCENE;
@@ -267,7 +267,11 @@ const Characters = {
     for (const [name, c] of Object.entries(this.list)) {
       const accentFrame = Math.floor((now - c.accentAt) / (c.spec.frameMs || CHARACTER_ACCENT_MS));
       let src;
-      if (accentFrame < c.accent.length) src = c.accent[accentFrame];
+      if (c.spec.loopWhilePlaying && Trumpet.playing) {
+        src = c.accent[Math.max(0, accentFrame) % c.accent.length];
+      } else if (c.spec.loopWhilePlaying && humanInstrument('trumpet')) {
+        src = c.idle[0]; // Opening the hands stops the human player's blowing motion.
+      } else if (accentFrame >= 0 && accentFrame < c.accent.length) src = c.accent[accentFrame];
       else {
         const moving = running && !c.spec.still && (!c.spec.onlyWhilePlaying || Trumpet.playing);
         src = moving ? c.idle[Math.floor(beat * CHARACTER_IDLE_PER_BEAT) % c.idle.length] : c.idle[0];

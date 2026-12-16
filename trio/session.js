@@ -113,10 +113,10 @@ Characters.tick = () => {
   c.spec.x = x * CITY_TO_SCENE;
   c.spec.y = (y + Math.sin(performance.now() / 110) * 2) * CITY_TO_SCENE;
   c.spec.scale = .62 + (y - 515) / 285 * .40;
-  c.el.style.transformOrigin = "50% 89%";
+  c.el.style.transformOrigin = `50% ${(c.spec.feet || CHARACTER_FEET) * 100}%`;
   c.el.style.transform = phase < 2 ? "scaleX(1)" : "scaleX(-1)";
   Characters.place(c);
-  if (!Trumpet.playing) {
+  if (!Trumpet.playing && c.idle.length > 1) {
     const walkingFrame = c.idle[Math.floor(performance.now() / 150) % c.idle.length];
     if (c.shown !== walkingFrame) { c.el.src = walkingFrame; c.shown = walkingFrame; }
   }
