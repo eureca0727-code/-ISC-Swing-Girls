@@ -93,7 +93,7 @@ const Piano = {
         if (this.inst) this.inst.dispose();
         this.inst = new Tone.PolySynth(Tone.Synth, {
           oscillator: { type: "triangle" },
-          envelope: { attack: 0.005, decay: 0.4, sustain: 0.25, release: 1.2 },
+          envelope: { attack: 0.005, decay: 0.4, sustain: 0.25, release: 1.8 },
         }).connect(output);
         this.inst.volume.value = -10;
         this.source = "synth";
@@ -103,7 +103,7 @@ const Piano = {
       this.inst = new Tone.Sampler({
         urls: salamanderUrls(),
         baseUrl: "assets/samples/piano/", // 프로젝트 안에 넣어 둔 샘플 (인터넷 없이도 바로)
-        release: 1.2,
+        release: 1.8,
         onload: () => {
           if (done) return;
           done = true;

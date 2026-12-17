@@ -52,9 +52,9 @@ const TrafficRoad = (() => {
 })();
 
 // 차량: 평소에도 천천히 다님 (차선마다 기본 2대)
-//   트럼펫을 불면: 화면 밖에서 차가 줄줄이 더 들어오고(차선마다 최대 7대), 다 같이 빨라짐
+//   트럼펫을 불면: 화면 밖에서 차가 줄줄이 더 들어오고(두 차선 합쳐 최대 6대), 다 같이 빨라짐
 //                  두 손을 벌릴수록(높은 음) 더 빨리 · 더 자주
-//   트럼펫을 멈추면: 더 들어왔던 차는 지나가던 길을 마저 가고 사라짐 → 다시 기본 2대
+//   트럼펫을 멈추면: 더 들어왔던 차는 지나가던 길을 마저 가고 사라짐 → 다시 기본 4대
 // 같은 차선의 차는 모두 같은 속도라서 서로 부딪히지 않음. 새 차는 앞차와 간격이 충분할 때만 들어옴
 const TRAFFIC_BASE_SPEED = 60;    // 평소 속도 (느긋하게 → 불 때와 차이가 크게)
 const TRAFFIC_BLOW_SPEED = 520;   // 트럼펫을 불 때 최저 속도 (손을 붙였을 때)
@@ -81,17 +81,24 @@ const Traffic = {
     { model: 'streamliner', lane: 'far' },
     { model: 'woody',       lane: 'far' },
   ],
+  maxActive: 6, // Includes both lanes and the ordinary cruising cars.
   speed: TRAFFIC_BASE_SPEED,
   lastFrame: null,
   layers: null,
   spawnWait: { near: 0, far: 0 }, // 차선마다 다음 차가 들어올 수 있을 때까지 남은 시간(초)
 
   start() {
+    this.lastFrame = null;
+    this.spawnWait = { near: 0, far: 0 };
+    this.speed = TRAFFIC_BASE_SPEED;
     this.layers = {
       near: document.getElementById('traffic-layer').getContext('2d'),
       far: document.getElementById('traffic-far-layer').getContext('2d'),
     };
-    for (const ctx of Object.values(this.layers)) ctx.imageSmoothingQuality = 'high';
+    for (const ctx of Object.values(this.layers)) {
+      ctx.canvas.width = 1152; ctx.canvas.height = 768;
+      ctx.imageSmoothingQuality = 'low';
+    }
     for (const car of this.cars) {
       const road = TrafficRoad[car.lane];
       car.active = !!car.base;
@@ -139,7 +146,7 @@ const Traffic = {
     // 트럼펫을 부는 동안: 차선마다 쉬는 차를 하나씩 들여보냄 (간격 + 잠깐 기다림. 손을 벌릴수록 자주)
     for (const lane of ['near', 'far']) {
       this.spawnWait[lane] = Math.max(0, this.spawnWait[lane] - dt);
-      if (!blowing || this.spawnWait[lane] > 0 || !this.laneClear(lane)) continue;
+      if (!blowing || this.cars.filter(car => car.active).length >= this.maxActive || this.spawnWait[lane] > 0 || !this.laneClear(lane)) continue;
       const idle = this.cars.find((c) => !c.active && c.lane === lane);
       if (!idle) continue;
       idle.active = true;
@@ -151,13 +158,15 @@ const Traffic = {
 
   draw() {
     for (const ctx of Object.values(this.layers)) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(.75, 0, 0, .75, 0, 0);
     }
     for (const car of this.cars) {
       if (!car.active) continue;
       const pose = this.pose(car);
       const ctx = this.layers[car.lane];
-      if (pose.x < ctx.canvas.width + 120 && pose.y < ctx.canvas.height + 130 * pose.scale) {
+      if (pose.x < 1536 + 120 && pose.y < 1024 + 130 * pose.scale) {
         TrafficCars.draw(ctx, car.model, pose);
       }
     }

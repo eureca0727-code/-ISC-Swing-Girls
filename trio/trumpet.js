@@ -34,7 +34,7 @@ const FINGER_TIPS = [8, 12, 16, 20];  // 엄지 빼고 네 손가락 끝
 //   "full" / "lite"       = 예전 방식(tfjs). MediaPipe가 안 켜지는 컴퓨터에서만 씀
 //   기본은 mp-full. 손 인식이 초당 HAND_MIN_FPS번이 안 되면(느린 컴퓨터) mp-lite로 바꾸고 기억함
 //   주소 뒤에 ?lite / ?full 을 붙이면 그 모델로 고정, ?tfjs 를 붙이면 예전 방식
-const HAND_MODEL_KEY = "swing-hand-model-2";
+const HAND_MODEL_KEY = "swing-hand-model-worker-3";
 const HAND_MIN_FPS = 12;
 const HAND_LIGHTER = { "mp-full": "mp-lite", full: "lite" }; // 느리면 바꿀 모델
 const HAND_FALLBACK = "lite";                                // MediaPipe가 안 켜질 때 쓸 모델
@@ -68,11 +68,19 @@ const Hand = {
       const saved = localStorage.getItem(HAND_MODEL_KEY);
       if (["mp-full", "mp-lite", "full", "lite"].includes(saved)) return saved;
     } catch (err) { /* 저장소 못 쓰면 기본값 */ }
-    return "mp-full";
+    return "mp-lite";
   },
 
   // 손 인식 모델 미리 불러오기: 카메라 권한 없이도 됨 → 페이지를 열자마자 시작해 두면 START 후 기다림이 짧아짐
   async preloadModel(type) {
+    if (!this.modelType) this.modelType = this.chooseModelType();
+    type = type || this.modelType;
+    if (type.startsWith('mp-') && !this.workerUnavailable) {
+      if (!this.workerModelPromises) this.workerModelPromises = {};
+      if (!this.workerModelPromises[type]) this.workerModelPromises[type] = HandWorker.create(type === 'mp-full');
+      try { return await this.workerModelPromises[type]; }
+      catch { this.workerUnavailable = true; } // Older browsers retain the existing detector.
+    }
     if (typeof ml5 === "undefined") {
       if (!this.libraryPromise) this.libraryPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -148,7 +156,13 @@ const Hand = {
   },
 
   async switchModel(generation, type, reason, remember) {
+    this.detecting = false;
+    clearTimeout(this.detectTimer);
     console.info(`손 인식 ${this.modelType} (${reason}) → ${type}`);
+    if (this.model?.worker) {
+      this.model.dispose();
+      delete this.workerModelPromises[this.modelType];
+    }
     this.modelType = type;
     if (remember) try { localStorage.setItem(HAND_MODEL_KEY, type); } catch (err) { /* 이번 화면에서만 */ }
     try { this.model.detectStop(); } catch (err) { /* 이미 멈춤 */ }
@@ -230,20 +244,40 @@ const Hand = {
     this.detectionWanted = Boolean(active);
     if (!this.model || !this.el || this.detecting === this.detectionWanted) return;
     this.detecting = this.detectionWanted;
-    const epoch = this.detectionEpoch = (this.detectionEpoch || 0) + 1;
+    this.detectionEpoch = (this.detectionEpoch || 0) + 1;
     if (!this.detecting) {
+      clearTimeout(this.detectTimer);
       this.model.detectStop();
       this.hands = []; this.two = false; this.level = 0;
       return;
     }
-    const generation = this.generation;
-    this.model.detectStart(this.el, results => {
-      if (generation === this.generation && epoch === this.detectionEpoch && this.detecting) this.onResults(results);
-    });
+    this.runDetection();
+  },
+
+  async runDetection() {
+    clearTimeout(this.detectTimer);
+    if (!this.detecting || this.detectInFlight || !this.model || !this.el) return;
+    this.detectInFlight = true;
+    const generation=this.generation, epoch=this.detectionEpoch, model=this.model;
+    const started=performance.now();
+    try {
+      const results=await model.detect(this.el);
+      if (generation===this.generation && epoch===this.detectionEpoch && this.detecting) this.onResults(results);
+    } catch(error) {
+      if(generation===this.generation && this.detecting) {
+        if(model.worker) { this.workerUnavailable=true; this.switchModel(generation,'lite','worker unavailable',false); }
+        else this.status='손 인식 재연결이 필요해요';
+      }
+    } finally {
+      this.detectInFlight=false;
+      // At most 15 results/sec, with an actual UI break even on slow fallback detectors.
+      if(this.detecting) this.detectTimer=setTimeout(()=>this.runDetection(),Math.max(24,1000/15-(performance.now()-started)));
+    }
   },
 
   stop() {
     this.detecting = false;
+    clearTimeout(this.detectTimer);
     this.generation++;
     this.onUpdate = null;
     if (this.model && typeof this.model.detectStop === "function") {

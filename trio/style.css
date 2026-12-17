@@ -1021,3 +1021,26 @@ button:focus-visible,select:focus-visible { outline:2px solid #e4bf77; outline-o
 body:has(#cue-end:not([hidden])) .session-bar,
 body:has(#cue-end:not([hidden])) .home-button-corner,
 body:has(#cue-end:not([hidden])) .corner-tools { visibility:hidden; }
+
+/* Equal cover and copy rows: both records fill the card, with no floating gap. */
+.intro-screen.is-albums { padding:clamp(46px,6vh,62px) 7% 4%; gap:16px; }
+.is-albums .record-card { grid-template-rows:minmax(0,1fr) clamp(170px,22vh,210px); align-content:stretch; }
+.is-albums .record-picture { align-self:stretch; width:100%; background-position:center 55%; }
+.is-albums .record-copy { display:flex; flex-direction:column; justify-content:center; gap:8px; padding:14px 20px; }
+.is-albums .record-copy p { margin:0; line-height:1.55; }
+.is-albums .record-copy h2 { font-size:clamp(18px,1.7vw,23px); }
+.is-albums .record-copy h2 em { font-size:14px; }
+.is-albums .record-copy strong { font-size:16px; }
+.is-albums .record-exit-note { color:#d4c3a6; font-size:13px; text-align:center; }
+body:has(.is-albums) .session-bar > label,
+body:has(#stage-shell .intro-screen.is-albums) .session-bar > label { display:none !important; }
+@media(max-height:700px) {
+ .intro-screen.is-albums { padding-top:44px; padding-bottom:20px; gap:10px; }
+ .is-albums .record-card { grid-template-rows:minmax(0,1fr) 146px; }
+ .is-albums .record-copy { padding:10px 16px; gap:6px; }
+ .is-albums .record-copy p { font-size:14px; line-height:1.45; }
+ .is-albums .record-copy h2 { font-size:19px; }
+ .is-albums .record-copy h2 em { font-size:13px; margin-top:3px; }
+ .is-albums .record-copy strong { font-size:14px; }
+}
+@media(max-width:700px) { .is-albums .record-exit-note { display:none; } }

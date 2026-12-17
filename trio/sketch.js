@@ -332,9 +332,9 @@ function advanceTutorial(id) {
   document.querySelector('.camera-panel').append(cameraView, cameraStatus);
   stageBassEl.querySelector('.bass-side').before(bassPadEl);
   introEl.innerHTML = `<header class="record-heading"><span class="record-lettering">${introLettering('choose')}</span><h1>어떤 재즈로 연주할까요?</h1></header><div class="record-pair">
-    <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.webp')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><small class="set-duration">1분 30초 후 종료 · 중간에 공연 끝내기도 가능</small><strong>스윙 연주 시작 →</strong></div></button>
-    <button class="record-card day-record" data-song="bebop"><div class="record-picture" style="background-image:url('assets/city/bebop-clear-sky.png')"><span>DAY SESSION · 02</span><b>BEBOP</b></div><div class="record-copy"><h2>비밥 · 한낮의 질주 <em>약 1분 51초 · 168 BPM</em></h2><p>빠른 리듬과 예상 밖의 쉼표가 만드는 활기.<br>밴드가 멈추면 내 연주로 대답해 보세요.</p><small class="set-duration">약 1분 51초 · 언제든 공연 끝내기 가능</small><strong>비밥 연주 시작 →</strong></div></button>
-    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button></footer>`;
+    <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.webp')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><strong>스윙 연주 시작 →</strong></div></button>
+    <button class="record-card day-record" data-song="bebop"><div class="record-picture" style="background-image:url('assets/city/bebop-clear-sky.png')"><span>DAY SESSION · 02</span><b>BEBOP</b></div><div class="record-copy"><h2>비밥 · 한낮의 질주 <em>약 1분 51초 · 168 BPM</em></h2><p>빠른 리듬과 예상 밖의 쉼표가 만드는 활기.<br>밴드가 멈추면 내 연주로 대답해 보세요.</p><strong>비밥 연주 시작 →</strong></div></button>
+    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><span class="record-exit-note">연주 중에도 공연을 끝낼 수 있어요</span><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button></footer>`;
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
     finishIntro();
