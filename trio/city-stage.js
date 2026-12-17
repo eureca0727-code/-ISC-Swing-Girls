@@ -63,13 +63,24 @@ const CityStage = {
     this.requestFrame();
   },
 
+  // 창문 불이 켜지고 꺼지는 동안 도시 그림 전체를 다시 그림.
+  // 피아노를 계속 치면 화면 주사율(60~144번/초)만큼 다시 그려져서 3인 합주 때 끊김 → 초당 30번까지만
+  lastDraw: 0,
+  frameTimer: 0,
   requestFrame() {
     clearTimeout(this.wakeTimer);
-    if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      redraw();
-    });
+    if (this.frame || this.frameTimer) return;
+    const go = () => {
+      this.frameTimer = 0;
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.lastDraw = performance.now();
+        redraw();
+      });
+    };
+    const wait = this.lastDraw + 1000 / 30 - 4 - performance.now();
+    if (wait > 0) this.frameTimer = setTimeout(go, wait);
+    else go();
   },
 
   draw() {
