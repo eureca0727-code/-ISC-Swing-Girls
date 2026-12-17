@@ -212,7 +212,6 @@ function buildIntro() {
     + '<div class="intro-content"><img class="intro-logo" src="assets/logo.png" alt="스윙착오">'
     + '<p class="intro-tagline">모든 시행착오는 스윙이 된다.</p>'
     + '<div class="intro-ensemble" aria-hidden="true"><img src="assets/album-characters/piano-boy.webp" alt=""><img src="assets/album-characters/bass-boy.webp" alt=""><img src="assets/album-characters/trumpet-girl.webp" alt=""></div>'
-    + (VIDEO_RECORDING ? '<small class="intro-video-hint">연주 화면과 웹캠 모습이 영상으로 저장돼요.</small>' : '')
     + `<button class="cartoon-start" type="button" aria-label="시작">${introLettering('start')}</button></div>`;
   introEl.querySelector('.cartoon-start').addEventListener('click', startShow);
   document.getElementById('stage-shell').append(introEl);
@@ -334,7 +333,7 @@ function advanceTutorial(id) {
   introEl.innerHTML = `<header class="record-heading"><span class="record-lettering">${introLettering('choose')}</span><h1>어떤 재즈로 연주할까요?</h1></header><div class="record-pair">
     <button class="record-card night-record" data-song="swing"><div class="record-picture" style="background-image:url('assets/city/city-stage.webp')"><span>NIGHT SESSION · 01</span><b>SWING</b></div><div class="record-copy"><h2>스윙 · 밤의 산책 <em>1분 30초 · 108 BPM</em></h2><p>길고 짧은 박자가 번갈아 흐르는 여유로운 리듬.<br>몸을 가볍게 흔들며 천천히 합주해 보세요.</p><small class="set-duration">1분 30초 후 종료 · 중간에 공연 끝내기도 가능</small><strong>스윙 연주 시작 →</strong></div></button>
     <button class="record-card day-record" data-song="bebop"><div class="record-picture" style="background-image:url('assets/city/bebop-clear-sky.png')"><span>DAY SESSION · 02</span><b>BEBOP</b></div><div class="record-copy"><h2>비밥 · 한낮의 질주 <em>약 1분 51초 · 168 BPM</em></h2><p>빠른 리듬과 예상 밖의 쉼표가 만드는 활기.<br>밴드가 멈추면 내 연주로 대답해 보세요.</p><small class="set-duration">약 1분 51초 · 언제든 공연 끝내기 가능</small><strong>비밥 연주 시작 →</strong></div></button>
-    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button><span>연주 소리만 녹음해요 · 끝나면 다운로드할 수 있어요</span></footer>`;
+    </div><footer class="record-footer"><button class="replay-tutorial" type="button">← 연주 방법 다시 보기</button><button class="replay-tutorial replay-players" type="button">인원 바꾸기</button></footer>`;
   introEl.querySelectorAll('[data-song]').forEach((card) => card.addEventListener('click', () => {
     chooseSong(card.dataset.song);
     finishIntro();
@@ -384,7 +383,7 @@ const PerfOverlay = {
       if (!this.el) return;
       const now = performance.now(), sec = (now - this.lastAt) / 1000;
       const fps = this.frames / sec, hand = (Hand.results - this.lastResults) / sec;
-      this.el.textContent = `화면 ${fps.toFixed(0)}fps · 손 인식 ${hand.toFixed(1)}회/초 (${Hand.modelType || '-'}) · 녹화 ${VideoCapture.recorder?.state || '없음'}`;
+      this.el.textContent = `화면 ${fps.toFixed(0)}fps · 손 인식 ${hand.toFixed(1)}회/초 (${Hand.modelType || '-'})`;
       this.frames = 0; this.lastResults = Hand.results; this.lastAt = now;
       setTimeout(show, 1000);
     };
@@ -399,7 +398,6 @@ function finishIntro() {
   exitingIntro.classList.add('is-exiting');
   setTimeout(() => { exitingIntro.hidden = true; }, 900);
   scene = 'play';
-  ShowRecording.start();
   BassSky.start();
   Traffic.start();
   document.getElementById('stage-shell').classList.remove('is-intro');
@@ -484,17 +482,14 @@ function buildSongCue() {
   BillboardCam.init(shell); // 오른쪽 탑 전광판에 트럼펫 카메라
 }
 
-// Reset the performance while retaining the reusable camera and capture stream.
+// Reset the performance while retaining the reusable camera.
 async function goHome() {
-  if(ShowRecording.uploading || scene==='loading' || scene==='resetting')return;
+  if(scene==='loading' || scene==='resetting')return;
   scene='resetting';songEnded=true;Band.ended=true;
   if(Trumpet.playing)Trumpet.stop();[...held.keys()].forEach(release);
   Tone.Transport.stop();
   if(swingEndEvent!==null){Tone.Transport.clear(swingEndEvent);swingEndEvent=null;}
   if(bandEngine){bandEngine.dispose();bandEngine=null;}
-  await ShowRecording.finish();
-  ShowRecording.release();VideoCapture.release();
-  cueEnd.querySelector('.recording-result')?.remove();
   Band.accompanimentEnabled=false;Band.form=null;Band.pressTimes.length=0;
   if(backingOutput)backingOutput.gain.value=0;
   cueEnd.hidden=true;cueEl.hidden=true;cueCount.classList.remove('pop');
@@ -509,7 +504,7 @@ async function goHome() {
   currentChordObj=PROGRESSION[0];currentChord=currentChordObj.name;nextChord=PROGRESSION[1].name;
   scene='opening';songEnded=false;Band.ended=false;
   BassPad.lastScheduled=-Infinity;BassPad.lastPluck=-Infinity;
-  buildIntro();VideoCapture.update();
+  buildIntro();
 }
 
 function showSection(section, bar, total) {
@@ -537,10 +532,8 @@ function endSong() {
   if (Trumpet.playing) Trumpet.stop();
   [...held.keys()].forEach(release);
   Tone.Transport.pause(); // 마지막 화음이 다 울리고 나서 멈춤
-  VideoCapture.stop();
   cueEl.hidden = true;
   cueEnd.hidden = false;
-  ShowRecording.showResult();
 }
 
 function buildControls() {
@@ -717,13 +710,9 @@ function updateInstrumentUi() {
   updateBassWheelUi();
 }
 
-const VIDEO_RECORDING = new URLSearchParams(location.search).has('video');
 async function startShow() {
   if (scene !== 'opening') return;
   scene = 'loading';
-  // 영상 녹화는 게임 화면을 무겁게 해서(느린 PC에서 손 인식이 끊김) 기본은 끔. 주소 끝에 ?video 를 붙이면 켬
-  VideoCapture.mode = VIDEO_RECORDING ? 'video' : 'off';
-  if(VideoCapture.mode==='video'&&!VideoCapture.ready())await VideoCapture.prepare();
   statusMsg = '악기 소리 불러오는 중…';
   startStatus.textContent = statusMsg;
   startButton.disabled = true;

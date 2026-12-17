@@ -1,19 +1,9 @@
 import { head, issueSignedToken, presignUrl } from '@vercel/blob';
-import { authorized,parseId,sign,equal } from '../server/recordings.mjs';
+import { parseId } from '../server/recordings.mjs';
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  try{
-  if(req.method==='POST'){
-   if(!authorized(req.headers.cookie,process.env.KIOSK_SECRET))return res.status(401).end();
-   if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).end();
-   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
-   const parsed=parseId(body?.id);
-   if(!parsed||parsed.expired||!equal(body?.key,sign('video:'+body.id,process.env.KIOSK_SECRET)))return res.status(403).end();
-   const pathname='videos/'+body.id.replace(/\.[^.]+$/,'.mp4');
-   const token=await issueSignedToken({pathname,operations:['put'],allowedContentTypes:['video/mp4'],maximumSizeInBytes:65_000_000,validUntil:Math.min(parsed.expires,Date.now()+20*60000)});
-   const {presignedUrl}=await presignUrl(token,{access:'private',operation:'put',pathname,allowedContentTypes:['video/mp4'],maximumSizeInBytes:65_000_000,addRandomSuffix:false,allowOverwrite:false,ttlDays:3});
-   return res.status(200).json({uploadUrl:presignedUrl});
-  }
+  if(req.method==='POST')return res.status(410).json({error:'연주 저장 기능이 종료되었어요.'});
   if(req.method!=='GET')return res.status(405).end();
   const id=new URL(req.url,'https://localhost').searchParams.get('id'),parsed=parseId(id);
   if(!parsed)return res.status(404).end();

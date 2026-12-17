@@ -11,7 +11,6 @@ function setupAudio() {
   //   bus 음량을 낮춤 → 리미터 → 맨 끝 부드러운 클리퍼(tanh: 출력이 절대 1을 안 넘고 둥글게 눌림)
   //   (브라우저 리미터는 자동으로 소리를 키우는 특성이 있어 혼자서는 1을 넘음 → 측정 1.93)
   const softClip = new Tone.WaveShaper((x) => Math.tanh(x), 4096).toDestination();
-  ShowRecording.attach(softClip);
   const limiter = new Tone.Limiter(-4).connect(softClip);
   const bus = new Tone.Gain(0.55).connect(limiter);
   window.__masterTap = limiter; // (측정용) 클리퍼 직전 소리

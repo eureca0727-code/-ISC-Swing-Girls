@@ -34,7 +34,6 @@ sessionBar.onclick = async (e) => {
   if (scene !== 'play') return;
   if (action === 'end') endSong();
   if (action === 'swing' || action === 'bebop') {
-    if (songEnded) await ShowRecording.finish();
     if (Trumpet.playing) Trumpet.stop();
     [...held.keys()].forEach(release);
     Tone.Transport.stop();

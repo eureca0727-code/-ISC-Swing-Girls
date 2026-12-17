@@ -1,21 +1,13 @@
-import { put, get, del } from '@vercel/blob';
+import { get, del } from '@vercel/blob';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { MAX_BYTES, authorized, parseId, saveRecording, byteRange, sign } from '../server/recordings.mjs';
+import { parseId, byteRange } from '../server/recordings.mjs';
 export const config = { api:{bodyParser:false} };
 export default async function handler(req, res) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   try {
-    if (req.method === 'POST') {
-      if (!authorized(req.headers.cookie, process.env.KIOSK_SECRET)) return res.status(401).json({error:'전시 컴퓨터 설정이 필요해요.'});
-      if (req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).end();
-      if (Number(req.headers['content-length']) > MAX_BYTES) return res.status(413).end();
-      const chunks=[];let size=0;
-      for await(const chunk of req){size+=chunk.length;if(size>MAX_BYTES)return res.status(413).end();chunks.push(chunk);}
-      const result=await saveRecording({put},Buffer.concat(chunks),req.headers['content-type'] || '');
-      return res.status(201).json({...result,videoUploadKey:sign('video:'+result.id,process.env.KIOSK_SECRET)});
-    }
+    if (req.method === 'POST') return res.status(410).json({error:'연주 저장 기능이 종료되었어요.'});
     if(req.method !== 'GET' && req.method !== 'HEAD')return res.status(405).end();
     const url=new URL(req.url,'https://localhost');
     const id=url.searchParams.get('id');const parsed=parseId(id);
