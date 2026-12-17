@@ -30,7 +30,7 @@ const HandView = {
     this.running = true;
     let last = 0;
     const loop = (now) => {
-      if (now - last >= 33) { // 초당 30번만 (카메라 30fps)
+      if (!document.hidden && scene === 'tutorial' && introStage === 'trumpet' && now - last >= 50) { // 초당 30번만 (카메라 30fps)
         last = now;
         this.draw();
       }
@@ -42,7 +42,7 @@ const HandView = {
   // 화면 크기에 맞춰 캔버스 해상도 조정 (선명하게)
   fit() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * dpr));
     const h = Math.max(1, Math.round(r.height * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {

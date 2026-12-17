@@ -2,7 +2,12 @@
 const BassSky = {
   ctx: null, bursts: [], energy: 0, lastFrame: 0, lastBurst: -Infinity, burstIndex: 0,
   cloudTravel: 0, hue: 0, mode: null, dayHits: [], birds: [], lastBird: -Infinity,
-  start() { this.ctx = document.getElementById('bass-sky-layer').getContext('2d'); },
+  start() {
+    const canvas = document.getElementById('bass-sky-layer');
+    canvas.width = 1152; canvas.height = 768;
+    this.ctx = canvas.getContext('2d');
+    this.lastFrame = 0; this.renderCost = 0; this.frameInterval = 1000 / 30;
+  },
   pluck(string, velocity, now) {
     this.energy = Math.min(1, this.energy + .14 + velocity * .12);
     this.hue = string % 4;
@@ -27,6 +32,8 @@ const BassSky = {
   },
   draw(now) {
     if (!this.ctx) return;
+    if (this.lastFrame && now - this.lastFrame < this.frameInterval - 2) return;
+    const started = performance.now();
     const ctx = this.ctx;
     const dt = Math.min(.1, Math.max(0, (now - (this.lastFrame || now)) / 1000));
     this.lastFrame = now;
@@ -41,6 +48,7 @@ const BassSky = {
     this.resting = false;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.save();
+    ctx.scale(ctx.canvas.width / 1536, ctx.canvas.height / 1024);
     this.prepareSkyMask();
     if (song === 'bebop') this.drawDay(ctx, now);
     else this.drawNight(ctx, now);
@@ -49,6 +57,9 @@ const BassSky = {
       ctx.drawImage(this.skyMask,0,0);
     }
     ctx.restore();
+    this.renderCost = this.renderCost * .9 + (performance.now() - started) * .1;
+    // Keep input/audio responsive on slower machines without removing any effects.
+    this.frameInterval = this.renderCost > 12 ? 1000 / 15 : this.renderCost > 6 ? 1000 / 20 : 1000 / 30;
   },
   prepareSkyMask() {
     if (this.maskSong === song) return;
@@ -137,19 +148,20 @@ const BassSky = {
       const trails=[new Path2D(),new Path2D(),new Path2D()];
       const dots=[[new Path2D(),new Path2D()],[new Path2D(),new Path2D()],[new Path2D(),new Path2D()]];
       const halos=new Path2D();
-      for(let i=0;i<count;i++) {
-        const layer=i%3;
+      if (!b.particles) b.particles = Array.from({length:count}, (_,i) => {
         const angle=i*2.3999632297+b.seed;
         const noise=Math.sin(i*127.1+b.seed*31.7)*43758.5453;
-        const scatter=noise-Math.floor(noise);
-        const speed=(28+104*Math.sqrt(scatter))*(.8+b.strength*.3)*(b.kind===3?.9:1);
-        const cos=Math.cos(angle), sin=Math.sin(angle);
+        return {cos:Math.cos(angle),sin:Math.sin(angle),speed:(28+104*Math.sqrt(noise-Math.floor(noise)))*(.8+b.strength*.3)*(b.kind===3?.9:1)};
+      });
+      const steps=Array.from({length:5},(_,j)=>{const at=j===4?t:Math.max(0,t-(1-j/4)*tail);return {distance:1-Math.exp(-at*1.05),fall:at*at*gravity};});
+      for(let i=0;i<count;i++) {
+        const layer=i%3;
+        const {speed,cos,sin}=b.particles[i];
         const trail=trails[layer];
         let x=0,y=0;
         for(let j=0;j<=4;j++){
-          const at=j===4?t:Math.max(0,t-(1-j/4)*tail);
-          const d=speed*(1-Math.exp(-at*1.05));
-          x=b.x+cos*d; y=b.y+sin*d+at*at*gravity;
+          const d=speed*steps[j].distance;
+          x=b.x+cos*d; y=b.y+sin*d+steps[j].fall;
           if(j===0)trail.moveTo(x,y);else trail.lineTo(x,y);
         }
         const r=layer===0?1.9:1.3;

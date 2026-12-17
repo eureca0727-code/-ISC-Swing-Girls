@@ -147,6 +147,7 @@ function preload() {
 }
 
 function setup() {
+  pixelDensity(1); // The illustration already has 1500×1000 pixels; avoid Retina quadrupling.
   createCanvas(CityStage.width, CityStage.height).parent('stage-frame');
   buildStartUi();
   buildControls();
@@ -354,16 +355,21 @@ function introLettering(key, tone = 'light') {
   return `<img class="lettering-sprite" src="assets/lettering/cut/${file}" alt="${label}" draggable="false">`;
 }
 
-// 게임 화면: 차·폭죽 캔버스(1536×1024 세 장)와 캐릭터는 초당 30번만 그림 → 남는 힘을 손 인식·녹화에
-let lastStageDraw = 0;
+// 게임 화면: 차·폭죽 캔버스(1536×1024 세 장)와 캐릭터는 초당 30번만 그림 → 남는 힘을 손 인식에
+let lastStageDraw = 0, lastStageTick = 0, slowStageFrames = 0;
 function animateStage(now) {
   const live = scene === 'play' && !songEnded;
-  if (scene === 'tutorial') Characters.tick();
-  else if (live && now - lastStageDraw >= 1000 / 30 - 3) {
+  const gap = now - (lastStageTick || now);
+  lastStageTick = now;
+  slowStageFrames = !document.hidden && live && gap > 45 ? Math.min(30, slowStageFrames + 2) : Math.max(0, slowStageFrames - .1);
+  const visualInterval = slowStageFrames > 8 ? 1000 / 20 : 1000 / 30;
+  if (!document.hidden && (live || scene === 'tutorial') && now - lastStageDraw >= visualInterval - 2) {
     lastStageDraw = now;
     Characters.tick();
-    Traffic.tick(now, Trumpet.playing && !songEnded, Trumpet.distance);
-    BassSky.draw(now);
+    if (live) {
+      Traffic.tick(now, Trumpet.playing, Trumpet.distance);
+      BassSky.draw(now);
+    }
   }
   requestAnimationFrame(animateStage);
 }
@@ -467,14 +473,17 @@ function buildSongCue() {
   cueEnd = document.createElement('div');
   cueEnd.id = 'cue-end';
   cueEnd.hidden = true;
-  cueEnd.innerHTML = '<strong>T H E &nbsp; E N D</strong><span>한 곡 끝!</span>'
-    + '<button class="home-button home-button-big" type="button">메인 화면으로</button><small>Enter</small>';
+  cueEnd.setAttribute('role', 'dialog');
+  cueEnd.setAttribute('aria-labelledby', 'ending-title');
+  cueEnd.innerHTML = '<img class="ending-logo" src="assets/logo.png" alt="스윙착오">'
+    + '<strong id="ending-title">오늘의 연주, 끝!</strong><span>모든 시행착오는 스윙이 된다.</span>'
+    + '<button class="home-button home-button-big" type="button">처음으로 돌아가기</button><small>Enter 키로도 돌아갈 수 있어요</small>';
   cueEnd.querySelector('.home-button').addEventListener('click', goHome);
   // 연주 중에도 언제든 메인 화면으로 (왼쪽 위 버튼 또는 Esc)
   const homeBtn = document.createElement('button');
   homeBtn.className = 'home-button home-button-corner';
   homeBtn.type = 'button';
-  homeBtn.textContent = '⌂ 메인 화면';
+  homeBtn.textContent = '처음으로';
   homeBtn.title = '메인 화면으로 (Esc)';
   homeBtn.addEventListener('click', goHome);
   shell.append(cueEl, cueCount, homeBtn);
@@ -534,6 +543,7 @@ function endSong() {
   Tone.Transport.pause(); // 마지막 화음이 다 울리고 나서 멈춤
   cueEl.hidden = true;
   cueEnd.hidden = false;
+  cueEnd.querySelector('button').focus({preventScroll:true});
 }
 
 function buildControls() {
@@ -691,6 +701,7 @@ function syncBassRect() {
 }
 
 function updateInstrumentUi() {
+  Hand.setDetectionActive(!document.hidden && ((scene === 'tutorial' && introStage === 'trumpet') || (scene === 'play' && !songEnded && humanInstrument('trumpet'))));
   if (scene !== 'play' && scene !== 'tutorial') return;
   syncBassRect();
   HandView.start(); // 영상은 숨긴 <video>에서 받아 카메라 칸 캔버스에 직접 그림

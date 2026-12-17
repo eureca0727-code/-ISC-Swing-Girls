@@ -25,7 +25,7 @@ const BillboardCam = {
     let last = 0;
     const loop = (now) => {
       // 초당 30번만 그림 (카메라도 30fps라 더 자주 그려도 똑같음, 그래픽 부담만 큼)
-      if (typeof scene !== 'undefined' && scene === 'play' && now - last >= 33) {
+      if (typeof scene !== 'undefined' && scene === 'play' && !songEnded && !document.hidden && now - last >= 50) {
         last = now;
         this.draw();
       }
@@ -36,7 +36,7 @@ const BillboardCam = {
 
   draw() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const cw = Math.max(1, Math.round(r.width * dpr));
     const ch = Math.max(1, Math.round(r.height * dpr));
     if (this.canvas.width !== cw || this.canvas.height !== ch) {

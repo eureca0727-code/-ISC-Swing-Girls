@@ -96,8 +96,11 @@ press = (code, strong) => {
 const originalTick = Characters.tick.bind(Characters);
 Characters.tick = () => {
   originalTick();
+  if (Characters.lastScene !== scene || Characters.lastSong !== song) {
+  Characters.lastScene = scene; Characters.lastSong = song;
   document.getElementById('stage-shell').classList.toggle('daytime', song === 'bebop');
   sessionBar.querySelectorAll('[data-action]:not([data-action="reset"]):not([data-action="camera"]):not([data-action="video"])').forEach(b => { b.disabled = scene !== 'play'; });
+  }
   const c = Characters.list.trumpet;
   if (!c || scene !== 'play' || songEnded || Characters.dragging === 'trumpet') return;
   // Pavement path in illustration coordinates: far left → near corner → far right.

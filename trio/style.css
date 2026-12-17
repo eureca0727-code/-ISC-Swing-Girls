@@ -979,3 +979,45 @@ body:has(#stage-shell.is-intro) .session-bar > button[data-action="video"] { dis
 
 /* The wide seated pianist needs more width than the two standing portraits. */
 .player-option[data-pick="3"]:not([data-mode]) .player-faces img:first-child { flex-grow:1.65; max-width:none; }
+
+/* Exhibition controls share the original record sleeve palette and lettering. */
+:root { --show-paper:#fff0d2; --show-ink:#29283d; --show-red:#a74942; --show-line:#c1a66e; }
+.session-bar {
+ background:var(--show-ink); color:var(--show-paper); border:1px solid var(--show-line);
+ border-radius:2px; box-shadow:3px 3px 0 #874d4d; gap:6px;
+ font-family:'Gowun Dodum','Apple SD Gothic Neo',sans-serif;
+}
+.session-bar button,.session-bar select {
+ font:inherit; background:var(--show-paper); color:var(--show-ink);
+ border:1px solid var(--show-line); border-radius:2px;
+}
+.session-bar button:not(:disabled):hover { background:#e9cf9b; }
+.session-bar button[data-action="end"] { background:var(--show-red); color:var(--show-paper); }
+.home-button-corner { border-radius:2px; background:var(--show-ink); color:var(--show-paper); opacity:.9; }
+.record-card { border-radius:2px; box-shadow:4px 5px 0 #874d4d; }
+.record-footer .replay-tutorial { border-radius:2px; font:inherit; }
+#song-cue { background:var(--show-ink); border-color:var(--show-line); border-radius:2px; font-family:'Gowun Dodum',sans-serif; }
+#cue-end {
+ width:min(520px,calc(100vw - 40px)); max-height:calc(100dvh - 40px);
+ grid-template-rows:repeat(5,auto); gap:clamp(10px,2vh,20px);
+ padding:clamp(24px,4vh,44px) clamp(24px,4vw,48px);
+ background:var(--show-ink); border:2px solid var(--show-line); border-radius:2px;
+ box-shadow:7px 8px 0 #874d4d,10px 11px 0 #494259;
+ font-family:'Gowun Dodum','Apple SD Gothic Neo',sans-serif;
+ overflow:auto;
+}
+#cue-end .ending-logo {
+ width:min(68%,220px); max-height:16dvh; object-fit:contain;
+ filter:grayscale(1) invert(1) contrast(1.18); mix-blend-mode:screen;
+}
+#cue-end > strong { color:var(--show-paper); font-size:clamp(25px,3vw,36px); font-weight:400; letter-spacing:-.04em; }
+#cue-end > span { color:#d4c3a6; font-size:clamp(14px,1.5vw,17px); }
+#cue-end > .home-button { background:var(--show-red); color:var(--show-paper); border:1px solid var(--show-line); border-radius:2px; min-height:50px; font-size:17px; box-shadow:3px 4px #58455e; }
+#cue-end > .home-button:hover { background:#bd6550; }
+#cue-end > small { color:#d4c3a6; font-size:12px; letter-spacing:0; }
+button:focus-visible,select:focus-visible { outline:2px solid #e4bf77; outline-offset:4px; }
+
+.corner-tools .view-mode-toggle { font-family:'Gowun Dodum',sans-serif; border-radius:2px; background:var(--show-ink); color:var(--show-paper); border-color:var(--show-line); }
+body:has(#cue-end:not([hidden])) .session-bar,
+body:has(#cue-end:not([hidden])) .home-button-corner,
+body:has(#cue-end:not([hidden])) .corner-tools { visibility:hidden; }

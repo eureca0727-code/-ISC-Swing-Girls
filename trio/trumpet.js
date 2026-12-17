@@ -72,8 +72,17 @@ const Hand = {
   },
 
   // 손 인식 모델 미리 불러오기: 카메라 권한 없이도 됨 → 페이지를 열자마자 시작해 두면 START 후 기다림이 짧아짐
-  preloadModel(type) {
-    if (typeof ml5 === "undefined") return this.modelPromise;
+  async preloadModel(type) {
+    if (typeof ml5 === "undefined") {
+      if (!this.libraryPromise) this.libraryPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'lib/ml5.min.js';
+        script.onload = resolve;
+        script.onerror = () => { this.libraryPromise = null; script.remove(); reject(new Error('손 인식 라이브러리 로딩 실패')); };
+        document.head.append(script);
+      });
+      await this.libraryPromise;
+    }
     if (!this.modelType) this.modelType = this.chooseModelType();
     type = type || this.modelType;
     if (!this.modelPromises[type]) {
@@ -107,10 +116,11 @@ const Hand = {
     const fixed = new URLSearchParams(location.search).has("full");
     const type = this.modelType;
     this.frames = 0;
-    const startedAt = performance.now();
+    let startedAt = performance.now();
     let first = true, slow = 0;
     const waitWarm = () => {
       if (generation !== this.generation || !this.el || this.modelType !== type) return;
+      if (!this.detecting) { startedAt = performance.now(); this.frames = 0; setTimeout(waitWarm, 250); return; }
       if (this.frames >= 3) return measure();
       if (performance.now() - startedAt > 20000) {
         if (type.startsWith("mp-")) return this.switchModel(generation, HAND_FALLBACK, "MediaPipe 결과 없음", false);
@@ -124,6 +134,7 @@ const Hand = {
       const t0 = performance.now();
       setTimeout(() => {
         if (generation !== this.generation || !this.el || this.modelType !== type) return;
+        if (!this.detecting) { first = true; slow = 0; measure(); return; }
         this.fps = this.frames / ((performance.now() - t0) / 1000);
         slow = this.fps < HAND_MIN_FPS ? slow + 1 : 0;
         if (HAND_LIGHTER[type] && !fixed && slow >= (first ? 1 : 2)) {
@@ -147,7 +158,8 @@ const Hand = {
     if (generation !== this.generation || !this.el) return;
     this.model = model;
     this.status = "카메라에 두 주먹을 보여주세요";
-    model.detectStart(this.el, (results) => { if (generation === this.generation) this.onResults(results); });
+    this.detecting = false;
+    this.setDetectionActive(this.detectionWanted);
     this.watchSpeed(generation);
   },
 
@@ -163,7 +175,7 @@ const Hand = {
     this.status = "카메라 켜는 중…";
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: "user" },
+        video: { width: 640, height: 480, frameRate: { ideal: 30, max: 30 }, facingMode: "user" },
         audio: false,
       });
       if (generation !== this.generation) {
@@ -197,28 +209,41 @@ const Hand = {
             : "카메라를 켤 수 없어요 (주소창 옆 카메라 권한 확인)";
       return;
     }
-    if (typeof ml5 === "undefined") {
-      this.status = "손 인식 라이브러리를 불러오지 못했어요 (인터넷 확인)";
-      this.stop();
-      return;
-    }
     this.status = "손 인식 모델 불러오는 중…";
     let model;
     try {
       model = await this.preloadModel();
     } catch (err) {
-      if (!this.modelType.startsWith("mp-")) { this.status = "손 인식 모델을 불러오지 못했어요 (새로고침 해 주세요)"; return; }
+      if (!this.modelType?.startsWith("mp-")) { this.status = "손 인식 모델을 불러오지 못했어요 (새로고침 해 주세요)"; return; }
       this.modelType = HAND_FALLBACK; // MediaPipe가 안 되는 컴퓨터 → 예전 방식
       try { model = await this.preloadModel(HAND_FALLBACK); } catch (err2) { this.status = "손 인식 모델을 불러오지 못했어요 (새로고침 해 주세요)"; return; }
     }
     if (generation !== this.generation || !this.el) return;
     this.model = model;
     this.status = "카메라에 두 주먹을 보여주세요";
-    model.detectStart(this.el, (results) => { if(generation === this.generation) this.onResults(results); });
+    this.detecting = false;
+    this.setDetectionActive(this.detectionWanted);
     this.watchSpeed(generation);
   },
 
+  setDetectionActive(active) {
+    this.detectionWanted = Boolean(active);
+    if (!this.model || !this.el || this.detecting === this.detectionWanted) return;
+    this.detecting = this.detectionWanted;
+    const epoch = this.detectionEpoch = (this.detectionEpoch || 0) + 1;
+    if (!this.detecting) {
+      this.model.detectStop();
+      this.hands = []; this.two = false; this.level = 0;
+      return;
+    }
+    const generation = this.generation;
+    this.model.detectStart(this.el, results => {
+      if (generation === this.generation && epoch === this.detectionEpoch && this.detecting) this.onResults(results);
+    });
+  },
+
   stop() {
+    this.detecting = false;
     this.generation++;
     this.onUpdate = null;
     if (this.model && typeof this.model.detectStop === "function") {
